@@ -1,0 +1,194 @@
+<style>
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(3vw,12px);border-bottom:1px solid var(--line);background:#081129}
+.brand{font-weight:800;font-size:18px;margin-right:auto;display:flex;align-items:center;gap:8px}
+.brand svg{width:26px;height:26px}
+.seg{display:flex;background:#0f1a39;border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{padding:8px 14px;border-radius:999px;font-weight:600;font-size:15px;color:var(--dim);min-height:40px}
+.seg button[aria-pressed=true]{background:var(--hi);color:#1d1600}
+</style>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="6" height="6" rx="1.5" fill="#ffd21f"/><rect x="9" y="2" width="6" height="6" rx="1.5" fill="#19b24b"/><rect x="16" y="2" width="6" height="6" rx="1.5" fill="#e3262f"/><rect x="2" y="9" width="6" height="6" rx="1.5" fill="#1f6fe0"/><rect x="9" y="9" width="6" height="6" rx="1.5" fill="#f4f6f8"/><rect x="16" y="9" width="6" height="6" rx="1.5" fill="#ff8a1a"/><rect x="2" y="16" width="6" height="6" rx="1.5" fill="#19b24b"/><rect x="9" y="16" width="6" height="6" rx="1.5" fill="#ffd21f"/><rect x="16" y="16" width="6" height="6" rx="1.5" fill="#1f6fe0"/></svg>Học giải Rubik</div>
+  <div class="seg" id="sizes" role="group" aria-label="Loại Rubik">
+    <button data-n="2" aria-pressed="false">2x2</button><button data-n="3" aria-pressed="true">3x3</button><button data-n="4" aria-pressed="false">4x4</button>
+  </div>
+  <div class="seg" id="modes" role="group" aria-label="Chế độ">
+    <button data-m="learn" aria-pressed="true">Học</button><button data-m="free" aria-pressed="false">Tự xoay</button>
+  </div>
+</header>
+
+<style>
+.app{display:block}
+.stage{position:relative;height:max(380px,62dvh);overflow:hidden;touch-action:none;
+  background:radial-gradient(ellipse 70% 60% at 50% 46%,#1a336f 0%,#0c1838 48%,#060b1c 85%)}
+.stage::after{content:"";position:absolute;left:50%;bottom:9%;width:min(46%,300px);height:26px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);pointer-events:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:absolute;left:14px;top:12px;right:14px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:flex-start;pointer-events:none;z-index:2}
+.ov .t{margin-right:auto}
+.badge{display:inline-block;background:#bfe0ff;color:#08224a;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px}
+.badge.step{background:#fff;color:#0b1430}
+h1{margin:4px 0 0;font-size:clamp(20px,3.4vw,30px);line-height:1.1;font-weight:800;text-wrap:balance}
+.pills{display:flex;gap:5px;pointer-events:auto}
+.pills button{width:26px;height:26px;border-radius:50%;border:1.5px solid #5b6c99;font-size:12px;font-weight:800;color:var(--dim);display:grid;place-items:center}
+.pills button.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.pills button.cur{background:var(--hi);border-color:var(--hi);color:#1d1600}
+.sub{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:max-content;max-width:min(92%,720px);background:rgba(3,6,16,.78);border:1px solid #1e2b52;border-radius:10px;padding:8px 14px;font-size:15px;text-align:center;z-index:2;text-wrap:pretty}
+.sub:empty{display:none}
+.start{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;background:rgba(4,8,22,.55);z-index:3;text-align:center;padding:16px}
+.start button{background:var(--hi);color:#1d1600;font-weight:800;font-size:18px;padding:14px 28px;border-radius:999px;min-height:52px;box-shadow:0 8px 30px rgba(255,210,31,.25)}
+.start p{margin:0;color:var(--dim);font-size:14px}
+.flbl{position:absolute;left:0;top:0;z-index:1;pointer-events:none;display:flex;align-items:center;gap:7px;padding:4px 12px 4px 4px;border-radius:999px;background:#0b1430;border:2px solid #8fb4ff;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.55);white-space:nowrap}
+.flbl b{width:28px;height:28px;border-radius:50%;background:#8fb4ff;color:#0b1430;display:grid;place-items:center;font-size:16px;font-weight:800}
+.flbl span{display:flex;align-items:center;gap:5px;font-size:15px;font-weight:800;line-height:1.1}
+.flbl small{display:block;font-size:12px;font-weight:600;opacity:.9;margin-left:4px}
+.flbl svg{width:18px;height:18px}
+.flbl.fF{background:#ff2d95;border-color:#fff}.flbl.fF b{background:#fff;color:#ff2d95}
+.flbl.fU{border-color:#ffd21f}.flbl.fU b{background:#ffd21f}
+@media(max-width:600px){.flbl{padding:3px 9px 3px 3px;gap:5px}.flbl b{width:24px;height:24px;font-size:14px}.flbl span{font-size:13px}.flbl small{display:none}}
+.vreset{position:absolute;right:12px;bottom:12px;z-index:3;background:#1a2750;border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:13px;font-weight:600;min-height:40px}
+.toast{position:fixed;left:50%;bottom:18px;box-shadow:0 8px 24px rgba(0,0,0,.4);transform:translateX(-50%);background:#24345f;padding:8px 14px;border-radius:10px;font-size:14px;z-index:4;max-width:90%;text-align:center}
+.toast:empty{display:none}
+</style>
+<main class="app">
+<section class="stage" id="stage" aria-label="Khối Rubik 3D">
+  <canvas id="cv"></canvas>
+  <div id="labels" aria-hidden="true"></div>
+  <button type="button" id="viewReset" class="vreset" hidden>Về góc nhìn chuẩn</button>
+  <div class="ov"><div class="t"><span class="badge" id="badge">Làm quen</span><h1 id="title">Học giải Rubik</h1></div><div class="pills" id="pills"></div></div>
+  <div class="toast" id="toast"></div>
+  <div class="sub" id="sub"></div>
+  <div class="start" id="start"><button id="startBtn" type="button">▶&nbsp; Bắt đầu học</button><p>Bật âm thanh để nghe hướng dẫn · kéo để xoay góc nhìn</p></div>
+</section>
+
+<style>
+.side{padding:14px max(3vw,12px) 24px;display:grid;gap:12px;align-content:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.lbl{font-size:12px;font-weight:600;color:var(--dim);display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.rep{background:var(--warn);color:#fff;border-radius:999px;padding:1px 8px;font-weight:800}
+.rep:empty{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:36px}
+.chips span{min-width:36px;height:36px;padding:0 8px;border-radius:8px;background:#26345c;display:grid;place-items:center;font-weight:800;font-size:16px;white-space:nowrap}
+.chips span.done{background:var(--ok)}
+.chips span.cur{background:var(--hi);color:#1d1600;transform:translateY(-2px)}
+.chips em{color:var(--dim);font-style:normal;font-size:14px;align-self:center}
+.move{display:flex;align-items:center;gap:14px;min-height:64px;transition:border-color .2s}
+.move.on{border-color:var(--hi);background:#1c2440}
+.move b{font-size:34px;line-height:1;color:var(--hi);min-width:54px}
+.move b:empty{display:none}
+.move span{font-weight:600}
+.move span:empty::before{content:"Nước xoay đang chạy sẽ hiện ở đây";color:var(--dim);font-weight:400;font-size:14px}
+.notes{display:grid;gap:8px}
+.note{background:#16244a;border-radius:10px;padding:9px 12px;font-size:15px;font-weight:600}
+.note.hl{background:#1c2440;border:1px solid var(--hi)}
+.sum{display:grid;gap:6px;margin:0;padding:0;list-style:none;counter-reset:s}
+.sum li{display:grid;grid-template-columns:28px 1fr;gap:2px 10px;align-items:center;counter-increment:s}
+.sum li::before{content:counter(s);grid-row:span 2;width:26px;height:26px;border-radius:50%;background:var(--hi);color:#1d1600;font-weight:800;display:grid;place-items:center;font-size:13px}
+.sum b{font-size:15px}.sum code{color:var(--hi);font-size:14px;font-family:inherit;font-weight:600}
+.ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ib{width:48px;height:48px;border-radius:50%;background:#1a2750;border:1px solid var(--line);display:grid;place-items:center}
+.ib svg{width:22px;height:22px;fill:currentColor}
+.ib.big{width:58px;height:58px;background:var(--hi);color:#1d1600;border:0}
+.ib:disabled{opacity:.35;cursor:default}
+.small{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.small .seg button{padding:6px 10px;min-height:36px;font-size:14px}
+.tg{padding:8px 12px;border-radius:999px;background:#1a2750;border:1px solid var(--line);font-size:14px;font-weight:600;min-height:40px}
+.tg[aria-pressed=true]{border-color:var(--hi);color:var(--hi)}
+.prog{font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:8px}
+.bar{height:4px;background:#1a2750;border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--hi);width:0;transition:width .3s}
+.pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.pad button{height:48px;border-radius:10px;background:#1a2750;border:1px solid var(--line);font-weight:800;font-size:16px}
+.pad button:active{background:var(--hi);color:#1d1600}
+.pad .wide{background:#14204a}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{flex:1 1 auto;min-height:44px;border-radius:10px;padding:8px 12px;background:#1a2750;border:1px solid var(--line);font-weight:600}
+.acts .pri{background:var(--hi);color:#1d1600;border:0}
+.hist{font-size:14px;color:var(--dim);overflow-wrap:anywhere;min-height:22px}
+.sub2{display:none}
+.help summary{font-weight:600;cursor:pointer;min-height:28px}
+.help p{margin:8px 0 0;font-size:15px;color:#d5dcf2}
+.mrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mrow>span{font-size:13px;color:var(--dim);font-weight:600}
+#methods{flex-wrap:wrap}#methods button{min-height:38px;padding:6px 12px;font-size:14px}
+.pbig{display:grid;justify-items:center;gap:2px}.pbig span{font-size:12px;font-weight:600;color:var(--hi);white-space:nowrap}
+.subs ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.subs button{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:7px 8px;border-radius:8px;font-size:15px;line-height:1.35;color:var(--dim);min-height:40px}
+.subs i{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid #5b6c99;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800}
+.subs li.cur button{background:#1c2440;color:var(--ink);outline:1px solid var(--hi)}
+.subs li.cur i{background:var(--hi);border-color:var(--hi);color:#1d1600}
+.subs li.done button{color:#cfe9d8}.subs li.done i{background:var(--ok);border-color:var(--ok);color:#fff}
+.step .sttl{font-weight:800;font-size:16px;line-height:1.35;margin-bottom:8px}
+.step dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 10px}
+.step dt{font-size:12px;font-weight:800;color:#0b1430;background:#bfe0ff;border-radius:6px;padding:2px 7px;align-self:start;margin-top:2px;white-space:nowrap}
+.step dt:nth-of-type(2){background:var(--hi)}
+.step dt:nth-of-type(3){background:#3a4152;color:#cfd6ea}
+.step dd{margin:0;font-size:15px;line-height:1.45}
+.step dd:last-child{color:var(--dim)}
+.step.done{border-color:var(--ok)}.step.done dt:nth-of-type(3){background:var(--ok);color:#fff}.step.done dd:last-child{color:#d9f5e3;font-weight:600}
+.step code,.sub2 code{font-family:inherit;font-weight:800;color:var(--hi);white-space:nowrap}
+.hint{font-size:13px;color:var(--dim);margin:0}
+@media(max-width:899px){
+  .stage{height:clamp(240px,40dvh,380px)}
+  .stage .sub{display:none}
+  .sub2{display:block;background:#0b1430;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:16px;line-height:1.5}
+  .sub2:empty{display:none}
+  h1{font-size:19px}.badge{font-size:11px}
+  .side{padding-top:10px;gap:10px}
+  .ctrl{position:sticky;bottom:0;z-index:5;background:linear-gradient(#060b1cee,#060b1c);padding:8px 0 calc(8px + env(safe-area-inset-bottom));margin:0 -4px}
+  .move{min-height:52px;padding:8px 12px}.move b{font-size:28px}
+  .chips span{min-width:32px;height:32px;font-size:15px}
+  .top{padding:6px 10px;gap:8px}.brand{font-size:16px}.seg button{min-height:36px;padding:6px 12px}
+  .stage::after{bottom:4%}
+  .ctrl{justify-content:center}
+  .toast{bottom:96px}
+}
+@media(min-width:900px){
+  .app{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:calc(100dvh - 63px)}
+  .stage{height:100%}
+  .side{overflow-y:auto;border-left:1px solid var(--line);background:#081129}
+}
+</style>
+<aside class="side">
+  <div id="learn" class="notes" style="gap:12px">
+    <div class="mrow"><span>Cách giải</span><div class="seg" id="methods" role="group" aria-label="Cách giải"></div></div>
+    <div class="sub2" id="sub2"></div>
+    <div class="card subs" id="subs" hidden><div class="lbl"><span>Các bước nhỏ</span><span id="subsN"></span></div><ol id="subsList"></ol></div>
+    <div class="card step" id="stepCard" hidden><div class="sttl" id="stTitle"></div>
+      <dl><dt>Nhìn</dt><dd id="stSee"></dd><dt>Làm</dt><dd id="stAct"></dd><dt>Kết quả</dt><dd id="stRes"></dd></dl></div>
+    <div class="card"><div class="lbl"><span>Công thức</span><span class="rep" id="rep"></span></div><div class="chips" id="chips"></div></div>
+    <div class="card move" id="mv"><b id="mvTok"></b><span id="mvDesc"></span></div>
+    <div class="notes" id="notes"></div>
+    <div class="ctrl">
+      <button class="ib" id="prev" type="button" aria-label="Cảnh trước"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <div class="pbig"><button class="ib big" id="play" type="button" aria-label="Phát"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4v16l13-8z"/></svg></button><span id="playLbl">Phát bước này</span></div>
+      <button class="ib" id="next" type="button" aria-label="Cảnh tiếp"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      <button class="ib" id="replay" type="button" aria-label="Xem lại cảnh này"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
+    </div>
+    <div class="small">
+        <div class="seg" id="speed" role="group" aria-label="Tốc độ"><button data-s="0.6" aria-pressed="false">Chậm</button><button data-s="1" aria-pressed="true">Vừa</button><button data-s="1.6" aria-pressed="false">Nhanh</button></div>
+        <button class="tg" id="voice" type="button" aria-pressed="true">Giọng đọc</button>
+        <button class="tg" id="auto" type="button" aria-pressed="false">Tự sang bước: Tắt</button>
+        <button class="tg" id="lblTg" type="button" aria-pressed="true">Khung mặt trước: Bật</button>
+      </div>
+    <details class="card help"><summary>Cách bật giọng đọc tiếng Việt</summary>
+      <p><b>Android:</b> Cài đặt → Hệ thống (hoặc Quản lý chung) → Ngôn ngữ → Chuyển văn bản thành giọng nói. Chọn công cụ <b>Google</b>, bấm bánh răng → Cài đặt dữ liệu giọng nói → tải <b>Tiếng Việt</b>. Rồi mở app này bằng <b>Chrome</b>.</p>
+      <p><b>iPhone:</b> Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói → <b>Tiếng Việt</b> → tải giọng Linh. Mở bằng Safari hoặc app Claude.</p>
+      <p>Tải xong thì tải lại trang và bấm “Giọng đọc: Bật”.</p>
+      <p><button type="button" class="tg" id="ttsSet" hidden>Mở cài đặt giọng đọc của điện thoại</button></p>
+    </details>
+    <div><div class="prog"><span id="progT"></span><span id="progS"></span></div><div class="bar"><i id="progB"></i></div></div>
+  </div>
+  <div id="free" class="notes" style="gap:12px" hidden>
+    <div class="sub2" id="sub2f"></div>
+    <div class="card">
+      <div class="lbl"><span>Chạm để xoay</span><button class="tg" id="prime" type="button" aria-pressed="false">Ngược chiều (')</button></div>
+      <div class="pad" id="pad"></div>
+    </div>
+    <div class="acts">
+      <button class="pri" id="scr" type="button">Xáo trộn</button>
+      <button id="undo" type="button">Hoàn tác</button>
+      <button id="rewind" type="button">Tua ngược về đầu</button>
+      <button id="reset" type="button">Đặt lại</button>
+    </div>
+    <div class="card"><div class="lbl"><span>Các nước đã xoay</span><span id="cnt">0</span></div><div class="hist" id="hist">Chưa xoay nước nào</div></div>
+    <p class="hint">Bàn phím: R L U D F B để xoay, giữ Shift để xoay ngược. Kéo trên khối để đổi góc nhìn, chạm đúp để về góc cũ.</p>
+  </div>
+</aside>
+</main>
