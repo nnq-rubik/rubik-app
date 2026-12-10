@@ -357,6 +357,69 @@ const MASKS = {
   yauCtr: c => c.kind === 'center' || (c.kind === 'edge' && c.has.W),
 };
 
+// ---- Bước "mặt trắng / tầng 1" dùng chung cho cách Theo tầng (match=true) và Ortega (match=false) ----
+const SEXY = "R U R' U'";
+function layer1Scenes(match) {
+  const bd = 'Bước 1/3', ttl = match ? 'Mặt trắng + tầng 1' : 'Mặt trắng';
+  const goal = match
+    ? 'Mục tiêu bước một: bốn góc trắng nằm ở đáy, màu trắng hướng xuống, và hai góc kề nhau có cùng màu ở mặt bên giữa chúng.'
+    : 'Mục tiêu bước một: bốn góc trắng nằm ở đáy, màu trắng hướng xuống. Cách này không cần khớp màu bên hông.';
+  const scenes = [
+    { badge: bd, title: ttl, step: 1, mask: 'white2', setup: "R U R' U2 R U2 R' U' F' U F",
+      cap: goal + ' Ta lắp từng góc trắng một, và chỉ dùng một công thức: R, U, R phẩy, U phẩy.',
+      notes: match
+        ? ['Mục tiêu: mặt trắng ở đáy ✓', 'Hai góc kề nhau ở đáy CHUNG 1 màu ở mặt giữa chúng', 'Công thức chèn góc: R U R\' U\'']
+        : ['Mục tiêu: mặt trắng ở đáy ✓', 'Không cần khớp màu bên hông', 'Công thức chèn góc: R U R\' U\''],
+      segs: [] },
+    { badge: bd, title: ttl + ': góc đầu tiên', step: 1, mask: 'white2',
+      cap: 'Góc đầu tiên: chọn một góc trắng bất kỳ ở tầng trên, xoay mặt trên U để đưa nó tới trước bên phải, rồi lặp công thức cho tới khi màu trắng hướng xuống. Đây là góc chuẩn, các góc sau lắp quanh nó. Nếu đã có một góc trắng hướng xuống ở đáy thì dùng luôn nó làm góc chuẩn.',
+      notes: ['Chọn 1 góc trắng bất kỳ → TRƯỚC-PHẢI, tầng trên', 'Lặp R U R\' U\' tới khi trắng hướng XUỐNG', 'Đã có góc trắng hướng xuống ở đáy → dùng luôn'],
+      segs: [{ a: SEXY, n: 3 }] },
+    { badge: bd, title: ttl + ': chọn góc và chỗ trống', step: 1, mask: 'white2', setup: "R U R' U2 R U2 R' U' F' U F",
+      cap: match
+        ? 'Các góc tiếp theo: chọn một góc trắng có MỘT màu bên hông trùng với màu bên hông của góc đã lắp. Chỗ của nó là chỗ ngay bên cạnh góc đã lắp, ở mặt có màu trùng đó. Xoay cả khối y cho chỗ trống ấy nằm ở trước bên phải dưới đáy. Rồi xoay mặt trên U để đưa góc cần lắp lên ngay trên chỗ trống.'
+        : 'Các góc tiếp theo: chọn một chỗ trống bất kỳ ở đáy, xoay cả khối y cho chỗ trống ấy nằm ở trước bên phải. Rồi xoay mặt trên U để đưa một góc trắng lên ngay trên chỗ trống. Không cần xét màu bên hông.',
+      notes: match
+        ? ['Chọn góc có 1 màu bên hông TRÙNG góc đã lắp', 'Chỗ trống = ngay cạnh góc đã lắp, trên mặt có màu trùng', 'Xoay cả khối (y) cho chỗ trống ở TRƯỚC-PHẢI, dưới đáy', 'Xoay U đưa góc lên TRÊN chỗ trống', 'Màu đối diện: Trắng–Vàng, Xanh lá–Xanh dương, Đỏ–Cam']
+        : ['Chọn chỗ trống bất kỳ → xoay cả khối (y) cho nó ở TRƯỚC-PHẢI', 'Xoay U đưa một góc trắng lên TRÊN chỗ trống'],
+      segs: [] },
+    { badge: bd, title: ttl + ': trắng nhìn sang phải', step: 1, mask: 'white2',
+      cap: 'Góc đã nằm trên chỗ trống ở trước bên phải. Nếu màu trắng của nó nhìn sang phải, chỉ cần làm công thức một lần.',
+      notes: ['Trắng nhìn sang PHẢI → 1 lần'], segs: [{ a: SEXY, n: 1 }] },
+    { badge: bd, title: ttl + ': trắng nhìn lên', step: 1, mask: 'white2',
+      cap: 'Nếu màu trắng của góc nhìn lên trên, làm công thức ba lần.',
+      notes: ['Trắng nhìn LÊN → 3 lần'], segs: [{ a: SEXY, n: 3 }] },
+    { badge: bd, title: ttl + ': trắng nhìn ra trước', step: 1, mask: 'white2',
+      cap: 'Nếu màu trắng của góc nhìn ra phía trước, làm công thức năm lần.',
+      notes: ['Trắng nhìn ra TRƯỚC → 5 lần'], segs: [{ a: SEXY, n: 5 }] },
+    { badge: bd, title: ttl + ': góc bị kẹt ở đáy', step: 1, mask: 'white2',
+      cap: 'Nếu một góc trắng đang nằm ở tầng dưới nhưng màu trắng không hướng xuống' + (match ? ', hoặc nằm sai chỗ so với góc chuẩn' : '') + ', hãy xoay cả khối đưa nó tới trước bên phải dưới đáy, làm công thức một lần để đẩy nó lên tầng trên, rồi lắp lại như bình thường.',
+      notes: ['Góc trắng kẹt ở đáy, trắng không hướng xuống', 'Đưa nó tới TRƯỚC-PHẢI dưới đáy', 'Làm 1 lần để đẩy lên, rồi lắp lại'], segs: [{ a: SEXY, n: 1 }] },
+    { badge: bd, title: ttl + ': kiểm tra', step: 1, mask: 'all',
+      cap: match
+        ? 'Lật khối lên kiểm tra: mặt trắng đủ bốn góc, và ở mỗi mặt bên của tầng dưới hai ô phải cùng màu. Sai chỗ nào thì lấy góc đó lên như góc kẹt rồi lắp lại. Xong bước một!'
+        : 'Lật khối lên kiểm tra: mặt trắng đủ bốn góc. Màu bên hông chưa cần khớp. Xong bước một!',
+      notes: match ? ['Mặt trắng đủ 4 góc ✓', 'Mỗi mặt bên tầng dưới: 2 ô cùng màu ✓'] : ['Mặt trắng đủ 4 góc ✓'],
+      segs: [{ a: 'x2' }, { a: 'x2' }] },
+  ];
+  return scenes;
+}
+
+
+
+// ---- Ghép tâm 4x4: 4 công thức, mỗi công thức đưa 1 mảnh từ mặt TRÊN vào 1 ô của mặt TRƯỚC ----
+const CTR_MAC = {"A": ["mảnh ở mặt TRÊN, góc PHẢI-GẦN (bên phải, gần bạn)", "dưới-phải", "ô DƯỚI-PHẢI của mặt trước", "r U r' U r U' r' U'"], "B": ["mảnh ở mặt TRÊN, góc PHẢI-XA (bên phải, phía sau)", "trên-phải", "ô TRÊN-PHẢI của mặt trước", "r U' r' U' r U r' U"], "C": ["mảnh ở mặt TRÊN, góc TRÁI-XA (bên trái, phía sau)", "trên-trái", "ô TRÊN-TRÁI của mặt trước", "l' U l U l' U' l U'"], "D": ["mảnh ở mặt TRÊN, góc PHẢI-GẦN (bên phải, gần bạn)", "dưới-trái", "ô DƯỚI-TRÁI của mặt trước", "l' U' l U l' U l U'"]};
+const CTR_SETUP = {"D": "D U' r2 D' D B u' r U2 B2 U B2 D2 F2 r2 l2 l F' B r' u D r' L2 r r2 B2 L2 B r2", "A": "U2 l r2 D F2 u2 D2 U2 r u r' U2 B2 u' U' U2 r L B' B' u' l2 r u B' D2 F' F L' R2", "B": "U2 D u' F R' R2 L2 u2 u2 F2 u2 r R2 r r2 L L' F2 B2 L2 L2 U' u2 L2 r u F l2 r2 u2", "C": "D' F' R' F r2 F' U L r U R R' L u' R2 u' r' F' r D R2 F F' B' L' L2 F r D l2"};
+function centreScenes(badge, step, title, mask) {
+  const sc = [{ badge, title: title + ': cách làm', step, mask, setup: CTR_SETUP.A,
+    cap: 'Cách ghép một tâm: đặt mặt đang ghép ra phía TRƯỚC. Tìm một mảnh đúng màu nằm ở mặt TRÊN. Xoay mặt trên U cho mảnh đó nằm đúng một trong ba góc dưới đây, rồi làm công thức tương ứng. Mỗi công thức chỉ đổi đúng một ô của mặt trước, và không làm hỏng các mặt khác. Mảnh đúng màu chưa ở mặt trên thì tự xoay các mặt ngoài để đưa nó lên mặt trên, miễn không lấy mất ô đã ghép. Phần này không có công thức cố định, cần luyện nhiều nhất.',
+    notes: ['Mặt đang ghép ở phía TRƯỚC', 'Mảnh đúng màu phải nằm ở mặt TRÊN', 'Xoay U để mảnh vào đúng góc, rồi làm công thức', 'Mỗi công thức chỉ đổi 1 ô của mặt trước'], segs: [] }];
+  for (const k of ['A', 'B', 'C', 'D']) sc.push({ badge, title: title + ': ' + CTR_MAC[k][2], step, mask, setup: CTR_SETUP[k],
+    cap: 'Mảnh đúng màu nằm ở ' + CTR_MAC[k][0] + '. Làm công thức này để đưa nó vào ' + CTR_MAC[k][2] + '. Các ô đã ghép của mặt trước vẫn đứng yên.',
+    notes: [CTR_MAC[k][0] + ' → ' + CTR_MAC[k][2]], segs: [{ a: CTR_MAC[k][3] }] });
+  return sc;
+}
+
 const LESSONS = {
   3: {
     name: 'Rubik 3x3',
@@ -396,10 +459,24 @@ const LESSONS = {
       { badge: 'Bước 1/7', title: 'Dấu cộng trắng', step: 1, mask: 'cross', setup: "R U2 F' L D2 B R' U F2 L' D B2 U'",
         cap: 'Bước một: làm dấu cộng trắng. Bây giờ chỉ để ý tới các tâm và bốn cạnh có màu trắng.',
         notes: ['Chỉ để ý: 4 cạnh có màu TRẮNG'], segs: [] },
-      { badge: 'Bước 1/7', title: 'Dấu cộng trắng', step: 1, mask: 'cross', setup: "L2 B2 R2 F2 U R'",
-        cap: 'Cách dễ nhất là làm bông hoa: đưa bốn cạnh trắng lên mặt trên, quây quanh tâm vàng như bốn cánh hoa. Bước này không cần công thức, cứ xoay tự do.',
-        notes: ['BÔNG HOA: 4 cạnh trắng quanh tâm VÀNG'],
-        segs: [{ a: 'R', cap: 'Ví dụ ở đây, cánh hoa cuối cùng đang nằm ở tầng giữa, mặt trắng nhìn ra phía trước. Chỉ cần xoay mặt phải lên là xong bông hoa. Nhớ chừa chỗ trống ở trên để đón nó nhé.', note: 'Cạnh trắng ở tầng giữa → xoay R đưa lên' }] },
+      { badge: 'Bước 1/7', title: 'Bông hoa: cách làm', step: 1, mask: 'cross', setup: "U2 U D' D' R2 B U U' B B2 U' F2 R2 R2 B R' R' F R D2 R2 R y y F' y y F' y y U F'",
+        cap: 'Bông hoa là bốn cạnh trắng nằm ở mặt trên, màu trắng hướng lên, quanh tâm vàng. Lấy từng cạnh trắng chưa lên và đưa lên, theo bốn trường hợp: cạnh ở tầng giữa, ở tầng trên, ở tầng dưới trắng hướng xuống, hoặc ở tầng dưới trắng nhìn ra bên. Quy tắc quan trọng: trước khi xoay một mặt để đưa cạnh lên, xoay U cho chỗ nó sắp lên KHÔNG có cánh hoa, kẻo bị đẩy xuống mất.',
+        notes: ['BÔNG HOA: 4 cạnh trắng quanh tâm VÀNG', 'Mỗi lần đưa 1 cạnh trắng lên, trắng hướng LÊN', 'Chỗ cạnh sắp lên phải KHÔNG có cánh hoa'], segs: [] },
+      { badge: 'Bước 1/7', title: 'Bông hoa: cạnh trắng ở tầng giữa, trắng nhìn ra trước', step: 1, mask: 'cross', setup: "U2 U D' D' R2 B U U' B B2 U' F2 R2 R2 B R' R' F R D2 R2 R y y F' y y F' y y U F'",
+        cap: "Cạnh trắng nằm ở tầng giữa, bên phải, màu trắng nhìn ra phía trước. Trước hết xoay mặt trên U cho chỗ ngay trên nó, ở mặt trên bên phải, KHÔNG có cánh hoa. Rồi xoay mặt phải R một lần: cạnh trắng lên mặt trên, trắng hướng lên.",
+        notes: ["Tầng giữa, trắng nhìn ra TRƯỚC", "Xoay U cho chỗ trên-phải không có cánh hoa", "Rồi xoay R"], segs: [{ a: "U" }, { a: "R" }] },
+      { badge: 'Bước 1/7', title: 'Bông hoa: cạnh trắng ở tầng giữa, trắng nhìn sang phải', step: 1, mask: 'cross', setup: "R2 L' L2 U' U2 L2 D2 U L F' R B' B2 U F' B L' F2 D D' L R y y y F'",
+        cap: "Cạnh trắng nằm ở tầng giữa, bên phải, màu trắng nhìn sang phải. Xoay U cho chỗ ngay trên mặt trước KHÔNG có cánh hoa, rồi xoay mặt trước F phẩy một lần: cạnh trắng lên mặt trên, trắng hướng lên.",
+        notes: ["Tầng giữa, trắng nhìn sang PHẢI", "Xoay U cho chỗ trên-trước không có cánh hoa", "Rồi xoay F phẩy"], segs: [{ a: "U" }, { a: "F'" }] },
+      { badge: 'Bước 1/7', title: 'Bông hoa: cạnh trắng ở tầng trên, trắng nhìn ra bên', step: 1, mask: 'cross', setup: "L2 U2 B' L2 U' F2 B R2 D' R' U' B2 L U' R B R2 B F2 R2 F U2 D D D F U L' y",
+        cap: "Cạnh trắng đang ở tầng trên nhưng màu trắng nhìn ra phía trước. Xoay đưa nó tới trên-trước, rồi xoay mặt trước F một lần để nó xuống tầng giữa. Sau đó làm như trường hợp tầng giữa: xoay U cho chỗ trên-phải không có cánh hoa, rồi xoay R.",
+        notes: ["Tầng trên, trắng nhìn ra bên", "Xoay F: nó xuống tầng giữa", "Xoay U cho chỗ trên-phải trống, rồi xoay R"], segs: [{ a: "F" }, { a: "U2" }, { a: "R" }] },
+      { badge: 'Bước 1/7', title: 'Bông hoa: cạnh trắng ở tầng dưới, trắng hướng xuống', step: 1, mask: 'cross', setup: "F' U2 U2 R' U' U2 L2 R' D' B U2 B' F D2 B2 D' L' B B' F U' F2 y y",
+        cap: "Cạnh trắng đang ở tầng dưới, màu trắng hướng xuống. Xoay mặt dưới D để nó nằm ngay dưới mặt trước, rồi xoay U cho chỗ trên-trước KHÔNG có cánh hoa, rồi xoay F hai lần.",
+        notes: ["Tầng dưới, trắng hướng XUỐNG", "Xoay U cho chỗ trên-trước không có cánh hoa", "Rồi xoay F hai lần"], segs: [{ a: "U" }, { a: "F2" }] },
+      { badge: 'Bước 1/7', title: 'Bông hoa: cạnh trắng ở tầng dưới, trắng nhìn ra bên', step: 1, mask: 'cross', setup: "R2 F B2 U F2 U' B2 F' D2 F2 F2 U2 R' L U R2 D' L' D L U2 R2 y U F' D D U F2",
+        cap: "Cạnh trắng đang ở tầng dưới nhưng màu trắng nhìn ra phía trước. Xoay U cho chỗ trên-trước không có cánh hoa, xoay F một lần để nó lên tầng giữa bên trái. Rồi xoay U cho chỗ trên-trái không có cánh hoa, và xoay L phẩy: cạnh trắng lên mặt trên.",
+        notes: ["Tầng dưới, trắng nhìn ra bên", "Xoay F: nó lên tầng giữa bên trái", "Xoay U cho chỗ trên-trái trống, rồi xoay L phẩy"], segs: [{ a: "U" }, { a: "F" }, { a: "U" }, { a: "L'" }] },
       { badge: 'Bước 1/7', title: 'Dấu cộng trắng', step: 1, mask: 'cross', setup: 'L2 B2 R2 F2 U',
         cap: 'Giờ biến bông hoa thành dấu cộng.',
         segs: [
@@ -413,6 +490,9 @@ const LESSONS = {
       { badge: 'Bước 2/7', title: '4 góc trắng', step: 2, mask: 'white', setup: "R U R' U2 L' U' L F' U2 F",
         cap: 'Bước hai: đặt bốn góc trắng. Giữ dấu cộng trắng ở dưới đáy. Giờ ta để ý thêm các góc có màu trắng.',
         notes: ['Để ý thêm: các GÓC có màu trắng'], segs: [] },
+      { badge: 'Bước 2/7', title: '4 góc trắng: tìm chỗ của góc', step: 2, mask: 'white', setup: "R U R' U2 L' U' L F' U2 F",
+        cap: 'Chỗ của mỗi góc trắng nằm giữa hai tâm có cùng hai màu với nó. Nhìn hai màu bên hông của góc (ngoài trắng), tìm hai tâm có màu đó: chỗ của góc nằm dưới đáy, giữa hai tâm ấy. Ví dụ góc trắng-xanh lá-cam có chỗ giữa tâm xanh lá và tâm cam. Xoay cả khối (y) cho chỗ đó ở trước bên phải, rồi xoay mặt trên U đưa góc lên ngay trên chỗ đó.',
+        notes: ['Chỗ của góc = giữa 2 tâm cùng màu với 2 màu bên hông của góc', 'Xoay cả khối (y) cho chỗ đó ở TRƯỚC-PHẢI, dưới đáy', 'Xoay U đưa góc lên TRÊN chỗ đó'], segs: [] },
       { badge: 'Bước 2/7', title: '4 góc trắng', step: 2, mask: 'white',
         cap: 'Tìm một góc trắng ở tầng trên.',
         segs: [
@@ -425,6 +505,9 @@ const LESSONS = {
         cap: 'Góc này màu trắng nhìn lên trên: cần ba lần. Mẹo nhỏ: nếu góc trắng bị kẹt ở dưới đáy nhưng sai chỗ, đưa nó về trước bên phải và làm công thức một lần để đẩy nó lên.',
         notes: ['Mẹo: góc kẹt sai ở dưới? → làm 1 lần để đẩy nó lên'],
         segs: [{ a: "U'" }, { a: "R U R' U'", n: 3, note: 'Trắng nhìn LÊN TRÊN → 3 lần' }] },
+      { badge: 'Bước 2/7', title: '4 góc trắng: góc bị kẹt', step: 2, mask: 'white',
+        cap: 'Nếu một góc trắng đang nằm ở tầng dưới nhưng sai chỗ hoặc màu trắng không hướng xuống, xoay cả khối đưa nó tới trước bên phải dưới đáy, làm công thức R, U, R phẩy, U phẩy một lần để đẩy nó lên tầng trên, rồi lắp lại như bình thường.',
+        notes: ['Góc trắng kẹt ở đáy, sai chỗ hoặc trắng không hướng xuống', 'Đưa nó tới TRƯỚC-PHẢI, dưới đáy', 'Làm 1 lần để đẩy lên, rồi lắp lại'], segs: [{ a: "R U R' U'", n: 1 }] },
       { badge: 'Bước 2/7', title: '4 góc trắng', step: 2, mask: 'layer1',
         cap: 'Lật lên xem: mặt trắng đã hoàn chỉnh, và tầng một xung quanh cũng khớp màu. Xong bước hai!',
         notes: ['Mặt trắng ✓', 'Tầng 1 ✓'], segs: [{ a: 'x2' }, { a: 'x2' }] },
@@ -442,6 +525,9 @@ const LESSONS = {
         segs: [
           { a: 'U', note: 'Chữ T ngược: màu trước khớp tâm' },
           { a: "U' L' U L U F U' F'", cap: 'Dùng công thức sang trái, đối xứng với cái vừa rồi: U phẩy, L phẩy, U, L, U, F, U phẩy, F phẩy.', note: 'Màu trên trùng tâm TRÁI → công thức sang trái' }] },
+      { badge: 'Bước 3/7', title: 'Tầng giữa: cạnh bị kẹt', step: 3, mask: 'all',
+        cap: 'Nếu một cạnh đã nằm ở tầng giữa nhưng sai chỗ hoặc bị lật, và trên mặt trên không còn cạnh nào để làm, đặt cạnh kẹt đó ở trước bên phải, rồi làm công thức sang phải một lần để đẩy nó lên tầng trên. Sau đó làm lại như bình thường.',
+        notes: ['Cạnh kẹt sai ở tầng giữa', 'Đặt nó ở TRƯỚC-PHẢI', 'Làm công thức sang phải 1 lần để đẩy lên'], segs: [{ a: "U R U' R' U' F' U F" }] },
       { badge: 'Bước 3/7', title: 'Tầng giữa', step: 3, mask: 'f2l',
         cap: 'Xoay khối ra sau và làm tương tự cho hai cạnh còn lại. Nếu một cạnh bị kẹt sai ở tầng giữa, cứ làm một công thức bất kỳ để đẩy nó lên trên rồi làm lại.',
         notes: ['Tầng 1 + tầng 2 ✓', 'Mẹo: cạnh kẹt sai → làm 1 công thức để đẩy lên'], segs: [{ a: 'y2' }, { a: 'y2' }] },
@@ -503,20 +589,7 @@ const LESSONS = {
       { badge: 'Đọc công thức', title: 'R, U, L, D', step: 0, mask: 'all',
         cap: 'Cách đọc công thức giống hệt ba nhân ba. R đẩy mặt phải lên, R phẩy kéo xuống. U gạt mặt trên sang trái. L kéo mặt trái xuống. D gạt mặt dưới sang phải.',
         notes: ['Không phẩy = thuận kim đồng hồ', "Có phẩy (') = ngược lại"], segs: [{ a: "R R' U U' L L' D D'" }] },
-      { badge: 'Bước 1/3', title: 'Mặt trắng', step: 1, mask: 'white2', setup: "R U R' U2 R U2 R' U' F' U F",
-        cap: 'Bước một: làm mặt trắng ở dưới. Chọn một góc trắng làm chuẩn ở dưới đáy, rồi đưa ba góc trắng còn lại vào bên cạnh nó. Mỗi góc phải vào đúng chỗ: màu bên hông của nó phải trùng màu với góc nằm cạnh nó ở tầng dưới.',
-        notes: ['Chỉ để ý: các góc có màu TRẮNG', 'Màu bên hông phải TRÙNG với góc bên cạnh', 'Màu đối diện: Trắng–Vàng, Xanh lá–Xanh dương, Đỏ–Cam'], segs: [] },
-      { badge: 'Bước 1/3', title: 'Mặt trắng', step: 1, mask: 'white2',
-        cap: 'Đưa góc trắng tới trước bên phải tầng trên, ngay trên chỗ trống của nó.',
-        segs: [
-          { a: 'U2', note: 'Đưa góc tới TRƯỚC-PHẢI, tầng trên' },
-          { a: "R U R' U'", n: 5, cap: 'Rồi lặp lại R, U, R phẩy, U phẩy cho tới khi góc vào đúng chỗ, giống bước hai của ba nhân ba.', note: 'Lặp tới khi góc vào chỗ' }] },
-      { badge: 'Bước 1/3', title: 'Mặt trắng', step: 1, mask: 'white2',
-        cap: 'Màu trắng nhìn sang phải thì chỉ một lần, nhìn lên trên thì ba lần, nhìn ra trước thì năm lần. Nếu một góc trắng bị kẹt sai ở dưới đáy, đưa nó về trước bên phải và làm công thức một lần để đẩy nó lên trên.',
-        notes: ['Phải → 1 lần', 'Lên trên → 3 lần', 'Ra trước → 5 lần', 'Góc kẹt sai ở đáy → làm 1 lần để đẩy lên'], segs: [{ a: "U'" }, { a: "R U R' U'", n: 3 }] },
-      { badge: 'Bước 1/3', title: 'Mặt trắng', step: 1, mask: 'all',
-        cap: 'Lật lên kiểm tra: mặt trắng hoàn chỉnh, và hai màu ở mỗi mặt bên của tầng dưới phải khớp nhau. Xong bước một!',
-        notes: ['Mặt trắng ✓', 'Tầng dưới khớp màu ✓'], segs: [{ a: 'x2' }, { a: 'x2' }] },
+      ...layer1Scenes(true),
       { badge: 'Bước 2/3', title: 'Góc vàng về đúng chỗ', step: 2, mask: 'all',
         cap: 'Bước hai: đưa các góc vàng về đúng chỗ. Màu vàng chưa cần hướng lên trên. Mỗi góc ở tầng trên có màu vàng và hai màu khác. Góc đúng chỗ là khi hai màu khác đó giống hai màu tầng dưới ở hai mặt bên cạnh nó, dù chúng đang nằm ở mặt nào.',
         notes: ['Màu vàng CHƯA cần hướng lên', 'Góc đúng chỗ: 2 màu (ngoài vàng) giống 2 màu tầng dưới bên cạnh', 'Có 1 góc đúng → để nó ở TRƯỚC-PHẢI, làm công thức', 'Có 2 góc đúng → BẪY! Xoay U thử vị trí khác', 'Không vị trí nào có đúng 1 góc → làm công thức 1 lần ở đâu cũng được, rồi tìm lại'],
@@ -560,9 +633,7 @@ const LESSONS = {
       { badge: 'Bước 1/5', title: 'Ghép tâm', step: 1, mask: 'ctr', setup: "Rw U2 R' F u2 L B2 r' U Fw2 D' R2 F' U2",
         cap: 'Bước một: ghép tâm. Bắt đầu với tâm trắng, rồi tâm vàng ở mặt đối diện. Chỉ để ý các mảnh tâm.',
         notes: ['Thứ tự: trắng → vàng → 4 mặt bên'], segs: [] },
-      { badge: 'Bước 1/5', title: 'Ghép tâm', step: 1, mask: 'ctr',
-        cap: 'Mẹo: đặt mảnh cần ghép ở mặt trên, đúng phía trên cột trống. Rồi dùng r, U, r phẩy để thả nó vào mà không làm hỏng phần đã ghép.',
-        segs: [{ a: "r U r'", note: 'Thả mảnh tâm vào: r U r\'' }, { a: "r U2 r'", note: 'Tiếp tục với cặp còn lại' }] },
+      ...centreScenes('Bước 1/5', 1, 'Ghép tâm', 'ctr'),
       { badge: 'Bước 1/5', title: 'Ghép tâm', step: 1, mask: 'ctr',
         cap: 'Bốn tâm còn lại phải đúng thứ tự màu quanh khối: xanh lá, cam, xanh dương, đỏ. Nếu sai thứ tự, khối sẽ không giải được.',
         notes: ['Quanh khối: xanh lá → cam → xanh dương → đỏ'], segs: [{ a: 'y', n: 4 }] },
@@ -616,6 +687,7 @@ function caseScene(badge, step, title, alg, cap, notes, mask) {
     segs: [{ a: alg, t: 'Nhận ra trường hợp, cầm đúng hướng, làm công thức', see: see.replace(/^Nhận biết: /, ''), act: 'Cầm khối đúng như hình, rồi làm [[ALG]].', res: CASE_RES[kind] || 'Xong trường hợp này.' }] };
 }
 
+
 const M2_TANG = {
   name: 'Rubik 2x2', method: 'Theo tầng',
   steps: ['Mặt trắng + tầng 1', 'Mặt vàng', 'Kết thúc'],
@@ -624,10 +696,7 @@ const M2_TANG = {
       cap: 'Cách theo tầng: làm mặt trắng và tầng một, rồi làm cả mặt vàng, cuối cùng đổi chỗ các góc. Chỉ cần ba công thức.',
       notes: ['1. Mặt trắng + tầng 1', '2. Mặt vàng', '3. Kết thúc'],
       segs: [{ a: SC2_SOL, fast: true, note: 'Xem kết quả trước nhé!' }] },
-    { badge: 'Bước 1/3', title: 'Mặt trắng + tầng 1', step: 1, mask: 'white2',
-      cap: 'Bước một giống cách cơ bản: làm mặt trắng ở dưới, và màu bên hông của tầng một phải khớp nhau. Đưa góc trắng tới trước bên phải tầng trên, rồi lặp R, U, R phẩy, U phẩy cho tới khi nó vào chỗ.',
-      notes: ['Màu bên hông phải TRÙNG với góc bên cạnh', 'Phải → 1 lần · Lên trên → 3 lần · Ra trước → 5 lần'],
-      segs: [{ a: 'U2', note: 'Đưa góc tới TRƯỚC-PHẢI, tầng trên' }, { a: "R U R' U'", n: 5, note: 'Lặp tới khi góc vào chỗ' }] },
+    ...layer1Scenes(true),
     { badge: 'Bước 2/3', title: 'Mặt vàng', step: 2, mask: 'yTop',
       cap: 'Bước hai: làm cả mặt trên thành màu vàng, chỉ với một công thức: R, U, R phẩy, U, R, U hai, R phẩy.',
       notes: ['Có 1 góc vàng hướng lên → đặt nó ở TRƯỚC-TRÁI', 'Không có, hoặc có 2 góc lên → xoay U cho góc trước-trái có màu vàng nhìn sang TRÁI', 'Làm công thức, lặp lại tới khi mặt trên vàng hết'],
@@ -677,9 +746,7 @@ const M2_ORTEGA = {
       cap: 'Ortega là cách người chơi nhanh hay dùng: chỉ ba bước, mỗi bước một công thức theo trường hợp. Phải nhớ nhiều công thức hơn, nhưng giải chỉ khoảng hai mươi đến ba mươi nước.',
       notes: ['1. Mặt trắng (không cần khớp bên hông)', '2. Mặt vàng: 7 trường hợp', '3. Hoán đổi 2 tầng: góc liền kề hoặc chéo'],
       segs: [{ a: SC2_SOL, fast: true, note: 'Xem kết quả trước nhé!' }] },
-    { badge: 'Bước 1/3', title: 'Mặt trắng', step: 1, mask: 'white2',
-      cap: 'Bước một: chỉ cần làm mặt trắng ở dưới, KHÔNG cần màu bên hông khớp nhau. Vì vậy bước này rất nhanh, thường chỉ vài nước tự do.',
-      notes: ['Chỉ cần mặt dưới trắng hết', 'Không cần khớp màu bên hông'], segs: [{ a: "U' R U R'", note: 'Đưa góc trắng xuống đáy' }] },
+    ...layer1Scenes(false),
     ...OLL2.map(([n, a, r]) => caseScene('Bước 2/3', 2, 'Mặt vàng: ' + n, a,
       'Trường hợp ' + n + '. ' + low(r), ['Nhận biết: ' + r, 'Chỉ nhìn màu VÀNG của 4 góc trên'], 'yTop')),
     ...PBL2.map(([n, a, r]) => caseScene('Bước 3/3', 3, 'Hoán đổi: ' + n, a,
@@ -756,16 +823,14 @@ const M4_YAU = {
     { badge: 'Cách Yau', title: 'Rubik 4x4 nhanh: Yau', step: 0, mask: 'all', setup: SC4,
       cap: 'Yau là cách người chơi nhanh hay dùng cho bốn nhân bốn. Thay vì ghép hết tâm rồi mới ghép cạnh, ta làm dấu cộng trắng sớm, nên bước ghép cạnh nhanh và dễ nhìn hơn.',
       notes: ['Dùng lại 2 công thức sửa lỗi của cách cơ bản'], segs: [{ a: SC4_SOL, fast: true, note: 'Xem kết quả trước nhé!' }] },
-    { badge: 'Bước 1/6', title: 'Hai tâm đối diện', step: 1, mask: 'wyCtr',
-      cap: 'Bước một: ghép tâm trắng và tâm vàng đối diện nhau. Đặt mảnh cần ghép phía trên cột trống, rồi dùng r, U, r phẩy để thả nó vào.',
-      notes: ['Chỉ để ý tâm TRẮNG và tâm VÀNG', 'Đặt trắng ở DƯỚI, vàng ở TRÊN'], segs: [{ a: "r U r'", note: 'Thả mảnh tâm vào' }, { a: "r U2 r'", note: 'Tiếp tục với cặp còn lại' }] },
+    ...centreScenes('Bước 1/6', 1, 'Hai tâm đối diện', 'wyCtr'),
     { badge: 'Bước 2/6', title: 'Ba cạnh của dấu cộng', step: 2, mask: 'yauCross',
       cap: 'Bước hai: ghép ba cạnh đôi có màu trắng, rồi đưa từng cạnh xuống mặt dưới để làm dấu cộng. Chừa lại một chỗ ở bên trái để còn xoay các lớp bên trong ở bước sau.',
       notes: ['Ghép 2 nửa cạnh trắng trước (tự do)', 'Đưa cạnh đã ghép xuống đáy', 'Chừa 1 chỗ trống ở bên TRÁI'],
       segs: [{ a: 'F2' }, { a: 'R2' }, { a: 'B2' }] },
     { badge: 'Bước 3/6', title: 'Bốn tâm còn lại', step: 3, mask: 'yauCtr',
-      cap: 'Bước ba: ghép bốn tâm còn lại, đúng thứ tự màu xanh lá, cam, xanh dương, đỏ. Chỉ dùng U và các lớp bên trong r, l để không phá dấu cộng ở dưới.',
-      notes: ['Thứ tự: xanh lá → cam → xanh dương → đỏ', 'Dùng r, l, U để không phá 3 cạnh dưới'], segs: [{ a: "r U r'", note: 'Thả mảnh tâm vào' }, { a: 'y', n: 2 }] },
+      cap: 'Bước ba: ghép bốn tâm còn lại, đúng thứ tự màu xanh lá, cam, xanh dương, đỏ. Dùng lại đúng bốn công thức ghép tâm của bước một: chúng chỉ đổi mặt trên và mặt trước, nên dấu cộng ở dưới không bị phá. Mỗi lần đặt mặt đang ghép ra phía trước.',
+      notes: ['Thứ tự: xanh lá → cam → xanh dương → đỏ', 'Dùng đúng 4 công thức đã học ở bước một: chỉ đổi mặt trên và mặt trước, không phá dấu cộng ở dưới'], segs: [{ a: CTR_MAC.A[3], note: 'Thả mảnh tâm vào' }, { a: 'y', n: 2 }] },
     { badge: 'Bước 4/6', title: 'Cạnh cuối của dấu cộng', step: 4, mask: 'yauCross',
       cap: 'Bước bốn: ghép cạnh trắng cuối cùng và đặt vào chỗ trống bên trái. Giờ mặt dưới đã có dấu cộng trắng hoàn chỉnh.',
       notes: ['Dấu cộng trắng 4x4 ✓'], segs: [{ a: 'L2', note: 'Đưa cạnh cuối vào dấu cộng' }] },
@@ -801,41 +866,46 @@ const FLIP = [
 const CORNER_U2 = [
   ['Đưa góc trắng tới trước-phải', 'Một góc có màu trắng đang ở tầng trên, chưa nằm trên chỗ của nó.', 'Xoay mặt trên 2 lần (U2) để góc nằm ở trước-phải, ngay trên chỗ trống.', 'Góc trắng đứng ngay trên chỗ của nó.'],
   ['Lặp R U R\' U\' tới khi góc vào chỗ', 'Màu trắng của góc đang nhìn ra phía trước.', 'Làm [[ALG]], lặp lại 5 lần. Ô "Lần" đếm giúp bạn.', 'Góc vào đúng chỗ ở dưới, màu trắng hướng xuống.']];
+
+// Bước 1 (mặt trắng / tầng 1) dùng chung: scene 2..8 tính từ base
+function L1TX(match) {
+  const R = (n, w) => ['Trắng nhìn ' + w + ' → ' + n + ' lần', 'Góc nằm ngay trên chỗ trống, màu trắng nhìn ' + w + '.', 'Làm [[ALG]]' + (n > 1 ? ', lặp đủ ' + n + ' lần. Ô "Lần" đếm giúp bạn.' : ' đúng 1 lần.'), 'Góc vào chỗ, màu trắng hướng xuống.'];
+  return {
+    2: [['Lặp công thức tới khi trắng hướng xuống', 'Một góc trắng ở trước-phải tầng trên, màu trắng hướng lên.', 'Làm [[ALG]], lặp lại và đếm. Trắng hướng lên thì cần 3 lần.', 'Góc trắng nằm ở đáy, trắng hướng xuống. Đây là góc chuẩn.']],
+    4: [R(1, 'sang PHẢI')], 5: [R(3, 'LÊN trên')], 6: [R(5, 'ra TRƯỚC')],
+    7: [['Đẩy góc kẹt lên tầng trên', 'Góc trắng ở tầng dưới nhưng trắng không hướng xuống' + (match ? ' (hoặc sai chỗ)' : '') + '. Nó đã được đưa tới trước-phải dưới đáy.', 'Làm [[ALG]] một lần.', 'Góc đã lên tầng trên. Giờ lắp lại như bình thường.']],
+    8: [['Lật khối lên xem mặt dưới', 'Mặt trắng đang ở dưới đáy, khó nhìn.', 'Lật cả khối (x2) để mặt trắng lên trên.', match ? 'Thấy mặt trắng đủ ô, màu bên hông tầng trắng khớp nhau.' : 'Thấy mặt trắng đủ 4 góc.'],
+      ['Lật khối về như cũ', 'Đã kiểm tra xong.', 'Lật lại (x2) để mặt trắng về dưới đáy.', 'Sẵn sàng làm bước tiếp theo.']],
+  };
+}
 const TX = {
   '2/0/0': PREVIEW,
   '2/0/1': [['Xoay cả khối xem 4 mặt bên', 'Khối 2x2 chỉ có 8 góc, mỗi góc 3 màu, không có tâm.', 'Xoay cả khối sang trái (y) 4 lần để xem hết các mặt bên.', 'Khối quay về vị trí ban đầu.']],
   '2/0/2': [['Thử các nước R, U, L, D', 'Mũi tên hồng trên khối chỉ chiều xoay của từng nước.', 'Xem lần lượt R, R\', U, U\', L, L\', D, D\'. Mỗi cặp xoay đi rồi xoay về.', 'Khối trở lại như cũ.']],
-  '2/0/4': CORNER_U2,
-  '2/0/5': [
-    ['Đưa góc tiếp theo tới trước-phải', 'Góc trắng tiếp theo đang ở tầng trên.', 'Xoay U\' để đưa nó tới trước-phải, ngay trên chỗ trống.', 'Góc nằm trên chỗ của nó, màu trắng hướng lên trên.'],
-    ['Trắng hướng lên → lặp 3 lần', 'Màu trắng của góc hướng lên trên.', 'Làm [[ALG]] 3 lần.', 'Góc vào chỗ. Mặt trắng hoàn chỉnh.']],
-  '2/0/6': FLIP,
-  '2/0/7': [
+  '2/0/11': [
     ['Thấy 2 góc đúng → xoay U tìm vị trí khác', 'Mặt trên có 2 góc đúng chỗ (bên trái). Đây là bẫy: làm công thức sẽ lặp mãi không xong.', 'Đừng làm công thức. Xoay mặt trên (U) sang vị trí khác.', 'Giờ chỉ còn đúng 1 góc đúng chỗ, ở trước-phải.'],
     ['Có 1 góc đúng ở trước-phải → làm công thức', 'Góc đúng chỗ nằm ở trước-phải.', 'Làm [[ALG]].', '3 góc kia đổi chỗ vòng quanh, cả 4 góc đã đúng chỗ.']],
-  '2/0/8': [['Làm công thức tới khi đủ 4 góc', 'Chỉ có góc trước-phải đúng chỗ, 3 góc kia sai.', 'Giữ nguyên, không xoay gì, làm [[ALG]]. Chưa xong thì làm thêm 1 lần.', 'Sau 2 lần, cả 4 góc đúng chỗ.']],
-  '2/0/9': [
+  '2/0/12': [['Làm công thức tới khi đủ 4 góc', 'Chỉ có góc trước-phải đúng chỗ, 3 góc kia sai.', 'Giữ nguyên, không xoay gì, làm [[ALG]]. Chưa xong thì làm thêm 1 lần.', 'Sau 2 lần, cả 4 góc đúng chỗ.']],
+  '2/0/13': [
     ['Lặp tới khi góc trước-phải có vàng hướng lên', 'Góc trước-phải: màu vàng chưa hướng lên.', 'Lặp [[ALG]] 2 lần.', 'Màu vàng hướng lên. Tầng dưới trông như bị phá: hoàn toàn bình thường.'],
     ['Chỉ xoay U sang góc tiếp theo', 'Còn một góc chưa có vàng hướng lên.', 'Chỉ xoay mặt trên (U) để đưa nó tới trước-phải. Không xoay cả khối.', 'Góc cần xoay đã ở trước-phải.'],
     ['Lặp tới khi vàng hướng lên', 'Màu vàng của góc này chưa hướng lên.', 'Lặp [[ALG]] 4 lần.', 'Màu vàng hướng lên, tầng dưới tự lành lại.'],
     ['Xoay U cho khớp', 'Mặt trên vàng hết nhưng lệch so với tầng dưới.', 'Xoay U\' cho màu bên hông khớp nhau.', 'Hoàn thành!']],
-  '2/0/10': SPIN,
+  '2/0/14': SPIN,
   '2/1/0': PREVIEW,
-  '2/1/1': CORNER_U2,
-  '2/1/2': [
+  '2/1/9': [
     ['Đặt góc trước-trái có vàng nhìn sang trái', 'Chưa có góc nào có màu vàng hướng lên.', 'Xoay U cho góc trước-trái có màu vàng nhìn sang TRÁI.', 'Đúng vị trí để làm công thức.'],
     ['Làm công thức mặt vàng', 'Góc trước-trái có màu vàng nhìn sang trái.', 'Làm [[ALG]].', 'Mặt trên có 1 góc vàng hướng lên.'],
     ['Đặt góc vàng hướng lên ở trước-trái', 'Có đúng 1 góc vàng hướng lên.', 'Xoay U\' để góc đó nằm ở trước-trái.', 'Sẵn sàng làm công thức lần nữa.'],
     ['Làm công thức lần nữa', 'Góc vàng hướng lên nằm ở trước-trái.', 'Làm [[ALG]].', 'Cả mặt trên thành màu vàng.']],
-  '2/1/3': [
+  '2/1/10': [
     ['Không có đèn pha → làm công thức 1 lần', 'Không có đèn pha nào: 2 góc CHÉO nhau bị đổi chỗ.', 'Làm [[ALG]] ở vị trí nào cũng được.', 'Xuất hiện một cặp đèn pha.'],
     ['Đặt đèn pha ở phía sau', 'Có một cặp đèn pha: 2 góc cạnh nhau cùng màu ở một mặt bên.', 'Xoay U để đèn pha nằm ở mặt sau.', 'Đèn pha ở phía sau.'],
     ['Làm công thức đổi góc', 'Đèn pha ở phía sau.', 'Làm [[ALG]].', 'Các góc tầng trên đã đúng thứ tự, chỉ còn lệch.'],
     ['Xoay U cho khớp', 'Tầng trên lệch so với tầng dưới.', 'Xoay U\' cho màu bên hông khớp nhau.', 'Hoàn thành!']],
-  '2/1/4': SPIN,
+  '2/1/11': SPIN,
   '2/2/0': PREVIEW,
-  '2/2/1': [['Đưa góc trắng xuống đáy', 'Một góc trắng đang ở tầng trên.', 'Làm [[ALG]].', 'Mặt dưới trắng hết. Ở cách này không cần khớp màu bên hông.']],
-  '2/2/17': SPIN,
+  '2/2/24': SPIN,
   '3/0/0': PREVIEW,
   '3/0/2': [['Xoay vài nước, nhìn các tâm', 'Chỉ các tâm có màu, các mảnh khác để xám.', 'Xem khối xoay [[ALG]].', 'Các tâm vẫn đứng yên ở giữa mỗi mặt.']],
   '3/0/5': [
@@ -846,50 +916,56 @@ const TX = {
   '3/0/8': [['Xem F rồi F\'', 'Mũi tên hồng chỉ chiều xoay.', 'F: mặt trước xoay THUẬN chiều kim đồng hồ. F\': ngược lại.', 'Khối về như cũ.']],
   '3/0/9': [['Xem L, D và R2', 'Mũi tên hồng chỉ chiều xoay.', 'L: mặt trái kéo XUỐNG. D: mặt dưới gạt sang PHẢI. R2: mặt phải xoay 2 lần.', 'Khối về như cũ.']],
   '3/0/10': [['Ôn lại R và y', 'Nhìn thẳng vào mặt đang xoay.', 'Không phẩy = thuận chiều kim đồng hồ, có phẩy = ngược lại. y = xoay CẢ KHỐI sang trái.', 'Khối về như cũ.']],
-  '3/0/12': [['Đưa cánh hoa cuối lên bằng R', 'Cạnh trắng cuối cùng đang ở tầng giữa (trước-phải), mặt trắng nhìn ra phía trước. Ô phía trên nó đang trống.', 'Xoay R.', 'Đủ 4 cạnh trắng quanh tâm vàng: bông hoa.']],
-  '3/0/13': [
+  '3/0/13': [["Xoay U cho chỗ trên-phải không có cánh hoa", "Chỗ trên-phải đang có cánh hoa, nếu xoay tiếp sẽ bị đẩy xuống.", "Xoay [[ALG]].", "Chỗ trên-phải đã trống, không có cánh hoa."], ["Xoay R đưa cạnh lên", "Cạnh trắng ở tầng giữa bên phải, trắng nhìn ra trước.", "Xoay [[ALG]].", "Cạnh trắng lên mặt trên, trắng hướng lên: thêm một cánh hoa."]],
+  '3/0/14': [["Xoay U cho chỗ trên-trước không có cánh hoa", "Chỗ trên-trước đang có cánh hoa, nếu xoay tiếp sẽ bị đẩy xuống.", "Xoay [[ALG]].", "Chỗ trên-trước đã trống, không có cánh hoa."], ["Xoay F phẩy đưa cạnh lên", "Cạnh trắng ở tầng giữa bên phải, trắng nhìn sang phải.", "Xoay [[ALG]].", "Cạnh trắng lên mặt trên, trắng hướng lên: thêm một cánh hoa."]],
+  '3/0/15': [["Xoay F cho cạnh xuống tầng giữa", "Cạnh trắng ở tầng trên, trước mặt, trắng nhìn ra trước.", "Xoay [[ALG]].", "Cạnh trắng nằm ở tầng giữa bên phải, trắng nhìn ra trước."], ["Xoay U cho chỗ trên-phải không có cánh hoa", "Chỗ trên-phải đang có cánh hoa, nếu xoay tiếp sẽ bị đẩy xuống.", "Xoay [[ALG]].", "Chỗ trên-phải đã trống, không có cánh hoa."], ["Xoay R đưa cạnh lên", "Chỗ trên-phải đã trống.", "Xoay [[ALG]].", "Cạnh trắng lên mặt trên, trắng hướng lên: thêm một cánh hoa."]],
+  '3/0/16': [["Xoay U cho chỗ trên-trước không có cánh hoa", "Chỗ trên-trước đang có cánh hoa, nếu xoay tiếp sẽ bị đẩy xuống.", "Xoay [[ALG]].", "Chỗ trên-trước đã trống, không có cánh hoa."], ["Xoay F hai lần", "Cạnh trắng nằm dưới mặt trước, trắng hướng xuống. Chỗ trên-trước đã trống.", "Xoay [[ALG]].", "Cạnh trắng lên mặt trên, trắng hướng lên: thêm một cánh hoa."]],
+  '3/0/17': [["Xoay U cho chỗ trên-trước không có cánh hoa", "Chỗ trên-trước đang có cánh hoa, nếu xoay tiếp sẽ bị đẩy xuống.", "Xoay [[ALG]].", "Chỗ trên-trước đã trống, không có cánh hoa."], ["Xoay F cho cạnh lên tầng giữa", "Cạnh trắng nằm dưới mặt trước, trắng nhìn ra trước.", "Xoay [[ALG]].", "Cạnh trắng nằm ở tầng giữa bên trái, trắng nhìn ra trước."], ["Xoay U cho chỗ trên-trái không có cánh hoa", "Chỗ trên-trái đang có cánh hoa, nếu xoay tiếp sẽ bị đẩy xuống.", "Xoay [[ALG]].", "Chỗ trên-trái đã trống, không có cánh hoa."], ["Xoay L phẩy đưa cạnh lên", "Chỗ trên-trái đã trống.", "Xoay [[ALG]].", "Cạnh trắng lên mặt trên, trắng hướng lên: thêm một cánh hoa."]],
+  '3/0/18': [
     ['Xoay U cho cánh hoa trùng màu tâm', 'Đã có bông hoa, nhưng màu còn lại của các cánh chưa trùng tâm bên dưới.', 'Xoay U\'.', 'Màu các cánh trùng với tâm bên dưới.'],
     ['Xoay mặt trước 2 lần', 'Cánh hoa phía trước đã trùng màu tâm xanh lá.', 'Xoay F2.', 'Cạnh trắng-xanh lá chạy xuống đáy, đúng chỗ.'],
     ['Làm tương tự 3 cánh còn lại', '3 cánh còn lại cũng đã trùng màu tâm. (Khi tự làm, thường phải xoay U riêng cho từng cánh.)', 'Xoay R2, B2, L2.', 'Dấu cộng trắng ở đáy.']],
-  '3/0/14': FLIP,
-  '3/0/16': [
+  '3/0/19': FLIP,
+  '3/0/22': [
     ['Đưa góc trắng tới trước-phải', 'Một góc trắng ở tầng trên, chưa nằm trên chỗ của nó.', 'Xoay U2.', 'Góc ở trước-phải, ngay trên chỗ của nó. Màu trắng nhìn sang PHẢI.'],
     ['Trắng nhìn sang phải → làm 1 lần', 'Màu trắng của góc nhìn sang phải.', 'Làm [[ALG]] 1 lần.', 'Góc vào đúng chỗ.']],
-  '3/0/17': [['Trắng nhìn ra trước → làm 5 lần', 'Góc ở trước-phải tầng trên, màu trắng nhìn ra phía TRƯỚC.', 'Làm [[ALG]] 5 lần.', 'Góc vào đúng chỗ.']],
-  '3/0/18': [
+  '3/0/23': [['Trắng nhìn ra trước → làm 5 lần', 'Góc ở trước-phải tầng trên, màu trắng nhìn ra phía TRƯỚC.', 'Làm [[ALG]] 5 lần.', 'Góc vào đúng chỗ.']],
+  '3/0/24': [
     ['Đưa góc tới trước-phải', 'Góc trắng tiếp theo ở tầng trên.', 'Xoay U\'.', 'Góc ở trước-phải, màu trắng hướng LÊN trên.'],
     ['Trắng hướng lên → làm 3 lần', 'Màu trắng của góc hướng lên.', 'Làm [[ALG]] 3 lần.', 'Góc vào đúng chỗ.']],
-  '3/0/19': FLIP,
-  '3/0/21': [
+  '3/0/25': [['Đẩy góc kẹt lên tầng trên', 'Góc trắng ở tầng dưới nhưng sai chỗ hoặc trắng không hướng xuống. Nó đã được đưa tới trước-phải dưới đáy.', 'Làm [[ALG]] một lần.', 'Góc đã lên tầng trên. Giờ lắp lại như bình thường.']],
+  '3/0/30': [['Đẩy cạnh kẹt lên tầng trên', 'Một cạnh ở tầng giữa sai chỗ hoặc bị lật, đã đặt ở trước-phải.', 'Làm [[ALG]] một lần.', 'Cạnh kẹt lên tầng trên. Giờ làm lại như bình thường.']],
+  '3/0/26': FLIP,
+  '3/0/28': [
     ['Xoay U tạo chữ T ngược', 'Một cạnh không có màu vàng ở tầng trên, màu phía trước chưa khớp tâm.', 'Xoay U\'.', 'Màu trước khớp tâm xanh lá (chữ T ngược). Màu trên của cạnh là màu cam, trùng tâm bên PHẢI.'],
     ['Màu trên trùng tâm phải → công thức sang phải', 'Chữ T ngược, màu trên của cạnh trùng tâm bên phải.', 'Làm [[ALG]].', 'Cạnh vào tầng giữa, bên phải.']],
-  '3/0/22': [
+  '3/0/29': [
     ['Xoay U tạo chữ T ngược', 'Cạnh tiếp theo ở tầng trên.', 'Xoay U.', 'Màu trước khớp tâm. Màu trên của cạnh là màu đỏ, trùng tâm bên TRÁI.'],
     ['Màu trên trùng tâm trái → công thức sang trái', 'Chữ T ngược, màu trên trùng tâm bên trái.', 'Làm [[ALG]].', 'Cạnh vào tầng giữa, bên trái.']],
-  '3/0/23': [
+  '3/0/31': [
     ['Xoay khối ra sau', 'Hai cạnh tầng giữa phía sau cũng làm như vậy.', 'Xoay cả khối nửa vòng (y2) để mặt sau ra phía trước.', 'Làm tiếp 2 cạnh đó như vừa học.'],
     ['Xoay khối về như cũ', 'Đủ 4 cạnh tầng giữa.', 'Xoay lại (y2).', 'Tầng 1 và tầng 2 hoàn thành.']],
-  '3/0/24': [
+  '3/0/32': [
     ['Chấm → làm công thức 1 lần', 'Chỉ có tâm vàng hướng lên (một chấm), không cạnh vàng nào hướng lên.', 'Làm [[ALG]].', 'Ra hình chữ L.'],
     ['Đặt chữ L ở 9 giờ và 12 giờ', 'Chữ L đang ở trước-phải.', 'Xoay U2.', 'Chữ L ở sau-trái, như kim đồng hồ chỉ 9 giờ và 12 giờ.'],
     ['Chữ L → làm công thức', 'Chữ L ở sau-trái.', 'Làm [[ALG]].', 'Ra gạch ngang (nằm ngang).'],
     ['Gạch ngang → làm công thức', 'Gạch ngang nằm ngang.', 'Làm [[ALG]].', 'Dấu cộng vàng hoàn chỉnh.']],
-  '3/0/25': [
+  '3/0/33': [
     ['Xoay U tới khi 2 cạnh khớp màu', 'Chưa có 2 cạnh vàng khớp màu với tâm bên dưới.', 'Xoay U.', '2 cạnh khớp màu: ở phía SAU và bên PHẢI.'],
     ['2 cạnh khớp ở sau + phải → làm công thức', 'Hai cạnh khớp nằm ở sau và phải.', 'Làm [[ALG]].', 'Các cạnh đổi chỗ, còn lệch một nấc.'],
     ['Xoay U', 'Mặt trên lệch một nấc.', 'Xoay U.', 'Cả 4 cạnh khớp màu tâm.']],
-  '3/0/26': [['Góc đúng ở trước-phải → làm công thức', 'Chỉ góc trước-phải đúng chỗ (3 màu trùng 3 tâm), chưa cần đúng hướng.', 'Làm [[ALG]]. Chưa xong thì làm thêm 1 lần.', 'Cả 4 góc đúng chỗ.']],
-  '3/0/27': [
+  '3/0/34': [['Góc đúng ở trước-phải → làm công thức', 'Chỉ góc trước-phải đúng chỗ (3 màu trùng 3 tâm), chưa cần đúng hướng.', 'Làm [[ALG]]. Chưa xong thì làm thêm 1 lần.', 'Cả 4 góc đúng chỗ.']],
+  '3/0/35': [
     ['Không có góc nào đúng → làm 1 lần', 'Không góc nào đúng chỗ.', 'Làm [[ALG]] ở vị trí nào cũng được.', 'Có 1 góc đúng chỗ.'],
     ['Xoay cả khối cho góc đúng ra trước-phải', 'Góc đúng chỗ đang ở vị trí khác.', 'Xoay cả khối (y).', 'Góc đúng ở trước-phải.'],
     ['Làm công thức', 'Góc đúng ở trước-phải.', 'Làm [[ALG]].', 'Cả 4 góc đúng chỗ.'],
     ['Cầm khối về như lúc đầu', 'Khối đang bị xoay lệch so với lúc đầu.', 'Xoay cả khối (y\').', 'Mặt xanh lá lại ở phía trước.']],
-  '3/0/28': [
+  '3/0/36': [
     ['Lặp tới khi góc trước-phải có vàng hướng lên', 'Góc trước-phải: màu vàng chưa hướng lên.', 'Lặp [[ALG]] 4 lần.', 'Vàng hướng lên. Tầng dưới trông như bị phá: bình thường!'],
     ['Chỉ xoay U sang góc tiếp theo', 'Còn một góc chưa có vàng hướng lên.', 'Chỉ xoay mặt trên (U). Tuyệt đối không xoay cả khối.', 'Góc cần xoay đã ở trước-phải.'],
     ['Lặp tới khi vàng hướng lên', 'Màu vàng của góc này chưa hướng lên.', 'Lặp [[ALG]] 2 lần.', 'Màu vàng hướng lên.'],
     ['Xoay U cho khớp', 'Mọi góc vàng đã hướng lên, tầng dưới tự lành lại.', 'Xoay U\' cho mặt trên khớp.', 'Hoàn thành!']],
-  '3/0/29': SPIN,
+  '3/0/37': SPIN,
   '3/1/0': PREVIEW,
   '3/1/2': [['Gạch ngang → làm công thức', 'Gạch ngang vàng nằm ngang (trái-phải).', 'Làm [[ALG]].', 'Dấu cộng vàng hoàn chỉnh.']],
   '3/1/3': [['Chữ L ở 9h–12h → làm công thức', 'Chữ L vàng nằm ở sau-trái.', 'Làm [[ALG]].', 'Dấu cộng vàng hoàn chỉnh.']],
@@ -901,18 +977,24 @@ const TX = {
   '3/1/13': [['Không có đèn pha → Y-perm', 'Không có đèn pha nào (góc CHÉO bị đổi).', 'Làm [[ALG]] ở vị trí nào cũng được.', 'Các góc về đúng chỗ. Cạnh có thể còn sai: làm tiếp bước 5.']],
   '3/1/18': SPIN,
   '4/0/0': PREVIEW,
+  '4/0/6': [["Công thức đưa mảnh vào dưới-phải", "Mảnh đúng màu ở mặt trên, góc PHẢI-GẦN (bên phải, gần bạn).", "Làm [[ALG]].", "Mảnh vào dưới-phải. Các ô đã ghép của mặt trước vẫn nguyên."]],
+  '4/1/2': [["Công thức đưa mảnh vào dưới-phải", "Mảnh đúng màu ở mặt trên, góc PHẢI-GẦN (bên phải, gần bạn).", "Làm [[ALG]].", "Mảnh vào dưới-phải. Các ô đã ghép của mặt trước vẫn nguyên."]],
+  '4/0/7': [["Công thức đưa mảnh vào trên-phải", "Mảnh đúng màu ở mặt trên, góc PHẢI-XA (bên phải, phía sau).", "Làm [[ALG]].", "Mảnh vào trên-phải. Các ô đã ghép của mặt trước vẫn nguyên."]],
+  '4/1/3': [["Công thức đưa mảnh vào trên-phải", "Mảnh đúng màu ở mặt trên, góc PHẢI-XA (bên phải, phía sau).", "Làm [[ALG]].", "Mảnh vào trên-phải. Các ô đã ghép của mặt trước vẫn nguyên."]],
+  '4/0/8': [["Công thức đưa mảnh vào trên-trái", "Mảnh đúng màu ở mặt trên, góc TRÁI-XA (bên trái, phía sau).", "Làm [[ALG]].", "Mảnh vào trên-trái. Các ô đã ghép của mặt trước vẫn nguyên."]],
+  '4/1/4': [["Công thức đưa mảnh vào trên-trái", "Mảnh đúng màu ở mặt trên, góc TRÁI-XA (bên trái, phía sau).", "Làm [[ALG]].", "Mảnh vào trên-trái. Các ô đã ghép của mặt trước vẫn nguyên."]],
+  '4/0/9': [["Công thức đưa mảnh vào dưới-trái", "Mảnh đúng màu ở mặt trên, góc PHẢI-GẦN (bên phải, gần bạn).", "Làm [[ALG]].", "Mảnh vào dưới-trái. Các ô đã ghép của mặt trước vẫn nguyên."]],
+  '4/1/5': [["Công thức đưa mảnh vào dưới-trái", "Mảnh đúng màu ở mặt trên, góc PHẢI-GẦN (bên phải, gần bạn).", "Làm [[ALG]].", "Mảnh vào dưới-trái. Các ô đã ghép của mặt trước vẫn nguyên."]],
+
   '4/0/3': [['Thử Rw, r và Uw', 'Rw: 2 lớp phải. r: chỉ lớp trong bên phải. Uw: 2 lớp trên.', 'Xem từng nước xoay đi rồi xoay về.', 'Khối về như cũ.']],
-  '4/0/5': [
-    ['Thả mảnh tâm bằng r U r\'', 'Mảnh tâm cần ghép nằm ở mặt trên.', 'Làm [[ALG]]: lớp trong lên, xoay mặt trên, lớp trong xuống.', 'Các mảnh tâm chuyển giữa mặt trên và mặt trước.'],
-    ['Tiếp tục với cặp còn lại', 'Còn các mảnh tâm chưa về đúng mặt.', 'Làm [[ALG]].', 'Mỗi mặt có đủ 4 mảnh tâm cùng màu.']],
-  '4/0/6': [['Kiểm tra thứ tự màu quanh khối', 'Đã ghép xong 6 tâm.', 'Xoay cả khối (y) 4 lần, nhìn mặt trước.', 'Thứ tự đúng: xanh lá → cam → xanh dương → đỏ.']],
-  '4/0/7': [
+  '4/0/10': [['Kiểm tra thứ tự màu quanh khối', 'Đã ghép xong 6 tâm.', 'Xoay cả khối (y) 4 lần, nhìn mặt trước.', 'Thứ tự đúng: xanh lá → cam → xanh dương → đỏ.']],
+  '4/0/11': [
     ['Ghép hai nửa cạnh bằng Uw\'', 'Hai nửa của cùng một cạnh: một ở trước-trái (lớp trên), một ở trước-phải (lớp dưới).', 'Xoay Uw\'.', 'Hai nửa ghép lại ở trước-phải.'],
     ['Cất cạnh đã ghép lên trên', 'Cạnh vừa ghép đang ở trước-phải.', 'Làm [[ALG]].', 'Cạnh đã ghép lên tầng trên, cạnh chưa ghép thế vào chỗ.'],
     ['Trả tâm về bằng Uw', 'Các tâm đang bị lệch do Uw\'.', 'Xoay Uw.', 'Các tâm về chỗ cũ.']],
-  '4/0/8': [['Giải như 3x3 (xem nhanh)', 'Tâm và cạnh đã ghép xong: khối giống một khối 3x3 lớn.', 'Giải bằng 7 bước 3x3, chỉ xoay lớp ngoài.', 'Khối hoàn thành (nếu không gặp 2 lỗi riêng của 4x4).']],
-  '4/0/9': [['Lật cạnh bằng công thức dài', 'Số cạnh vàng hướng lên là số lẻ. Một cạnh bị lật nằm ở phía trước.', 'Làm [[ALG]].', 'Cạnh được lật lại. Làm tiếp dấu cộng vàng như 3x3.']],
-  '4/0/10': [
+  '4/0/12': [['Giải như 3x3 (xem nhanh)', 'Tâm và cạnh đã ghép xong: khối giống một khối 3x3 lớn.', 'Giải bằng 7 bước 3x3, chỉ xoay lớp ngoài.', 'Khối hoàn thành (nếu không gặp 2 lỗi riêng của 4x4).']],
+  '4/0/13': [['Lật cạnh bằng công thức dài', 'Số cạnh vàng hướng lên là số lẻ. Một cạnh bị lật nằm ở phía trước.', 'Làm [[ALG]].', 'Cạnh được lật lại. Làm tiếp dấu cộng vàng như 3x3.']],
+  '4/0/14': [
     ['2 góc đúng ở bước 6 → công thức đổi cạnh', 'Bước 6: mặt trên có 2 góc đúng chỗ, công thức góc không bao giờ xong.', 'Làm [[ALG]] ở vị trí nào cũng được.', '2 cạnh đổi chỗ cho nhau.'],
     ['Làm lại bước 5: khớp cạnh vàng', 'Các cạnh vàng giờ bị lệch.', 'Làm theo bước 5 của 3x3: [[ALG]].', '4 cạnh khớp màu tâm.'],
     ['Làm lại bước 6: góc về đúng chỗ', 'Có 1 góc đúng chỗ ở trước-phải.', 'Làm [[ALG]] 2 lần.', 'Cả 4 góc đúng chỗ.'],
@@ -923,26 +1005,24 @@ const TX = {
     ['Xoay góc thứ ba', 'Vàng chưa hướng lên.', 'Lặp [[ALG]] 2 lần.', 'Mọi góc vàng hướng lên.'],
     ['Xoay U cho khớp', 'Mặt trên lệch so với tầng dưới.', 'Xoay U.', 'Tầng dưới tự lành lại.'],
     ['Cầm khối về như lúc đầu', 'Khối đang xoay lệch so với lúc đầu.', 'Xoay cả khối (y\').', 'Hoàn thành!']],
-  '4/0/11': SPIN,
+  '4/0/15': SPIN,
   '4/1/0': PREVIEW,
-  '4/1/1': [
-    ['Thả mảnh tâm bằng r U r\'', 'Chỉ để ý tâm trắng và tâm vàng.', 'Làm [[ALG]].', 'Các mảnh tâm chuyển giữa mặt trên và mặt trước.'],
-    ['Tiếp tục với cặp còn lại', 'Còn mảnh tâm trắng hoặc vàng chưa đúng mặt.', 'Làm [[ALG]].', 'Tâm trắng ở dưới và tâm vàng ở trên đã đủ 4 mảnh.']],
-  '4/1/2': [
+  '4/1/6': [
     ['Đưa cạnh trắng-xanh lá xuống đáy', 'Cạnh trắng-xanh lá đã ghép, nằm ở trên-trước, màu trắng hướng lên.', 'Xoay F2.', 'Cạnh xuống đáy, đúng chỗ trong dấu cộng.'],
     ['Đưa cạnh trắng-cam xuống đáy', 'Cạnh trắng-cam đã ghép, nằm ở trên-phải.', 'Xoay R2.', 'Cạnh xuống đáy bên phải.'],
     ['Đưa cạnh trắng-xanh dương xuống đáy', 'Cạnh trắng-xanh dương đã ghép, nằm ở trên-sau.', 'Xoay B2.', 'Có 3 cạnh dấu cộng, chừa chỗ bên trái.']],
-  '4/1/3': [
-    ['Thả mảnh tâm bằng r U r\'', 'Ghép 4 tâm bên, chỉ dùng r, l và U để không phá 3 cạnh dưới.', 'Làm [[ALG]].', 'Mảnh tâm được đưa vào.'],
+  '4/1/7': [
+    ['Thả mảnh tâm bằng công thức ghép tâm', 'Ghép 4 tâm bên. Công thức ghép tâm chỉ đổi mặt trên và mặt trước nên không phá 3 cạnh dưới.', 'Làm [[ALG]].', 'Mảnh tâm được đưa vào.'],
     ['Kiểm tra thứ tự màu', 'Các tâm bên đã ghép.', 'Xoay cả khối (y) 2 lần.', 'Đúng thứ tự: xanh lá → cam → xanh dương → đỏ.']],
-  '4/1/4': [['Đưa cạnh cuối vào dấu cộng', 'Cạnh trắng-đỏ đã ghép nằm ở trên-trái, màu trắng hướng lên.', 'Xoay L2.', 'Cạnh xuống đáy bên trái: dấu cộng trắng hoàn chỉnh.']],
-  '4/1/5': [
+  '4/1/8': [['Đưa cạnh cuối vào dấu cộng', 'Cạnh trắng-đỏ đã ghép nằm ở trên-trái, màu trắng hướng lên.', 'Xoay L2.', 'Cạnh xuống đáy bên trái: dấu cộng trắng hoàn chỉnh.']],
+  '4/1/9': [
     ['Ghép hai nửa cạnh bằng Uw\'', 'Hai nửa của cùng một cạnh: một ở trước-trái (lớp trên), một ở trước-phải (lớp dưới).', 'Xoay Uw\'.', 'Hai nửa ghép lại ở trước-phải.'],
     ['Cất cạnh đã ghép lên trên', 'Cạnh vừa ghép ở trước-phải.', 'Làm [[ALG]].', 'Cạnh đã ghép lên tầng trên, cạnh chưa ghép thế vào chỗ.'],
     ['Trả tâm về bằng Uw', 'Các tâm đang lệch.', 'Xoay Uw.', 'Tâm về chỗ cũ, dấu cộng dưới không bị phá.']],
-  '4/1/6': [['Giải như 3x3 (xem nhanh)', 'Dấu cộng trắng đã có sẵn.', 'Làm tiếp từ bước 2 của 3x3 (4 góc trắng), chỉ xoay lớp ngoài.', 'Khối hoàn thành (nhớ 2 lỗi riêng của 4x4).']],
-  '4/1/7': SPIN,
+  '4/1/10': [['Giải như 3x3 (xem nhanh)', 'Dấu cộng trắng đã có sẵn.', 'Làm tiếp từ bước 2 của 3x3 (4 góc trắng), chỉ xoay lớp ngoài.', 'Khối hoàn thành (nhớ 2 lỗi riêng của 4x4).']],
+  '4/1/11': SPIN,
 };
+for (const [mi, match, start] of [[0, true, 3], [1, true, 1], [2, false, 1]]) { const o = L1TX(match); for (const k in o) TX['2/' + mi + '/' + (start + (+k) - 1)] = o[k]; }
 function applyTexts(METHODS) {
   for (const N of [2, 3, 4]) METHODS[N].forEach((M, mi) => M.scenes.forEach((s, si) => {
     const tx = TX[N + '/' + mi + '/' + si]; if (!tx) return;
