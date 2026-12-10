@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Học giải Rubik</title>
+<meta name="claude:search" content="Ứng dụng học giải Rubik 2x2, 3x3 và 4x4 bằng tiếng Việt. Khối Rubik 3D tự xoay từng nước theo công thức, có phụ đề, giọng đọc và tô xám các mảnh chưa cần để ý. Có chế độ tự xoay để luyện tập. Giống video hướng dẫn giải Rubik cho người mới.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly night-time tutor, like the video: calm navy stage, one glowing cube.
+   IDEA: a lesson video you can pause, rewind and hold in your hands.
+   PICTURE: the live 3D cube, turning move by move, grey stickers for pieces to ignore.
+   COLOUR and TYPE: deep navy stage, cube colours, yellow for the move being played, green for done; Be Vietnam Pro.
+   LAYOUT: stage first (title, step dots, subtitle on it), formula and controls beside it on wide screens, below on phones. */
+:root{color-scheme:dark;--bg:#060b1c;--panel:#111b38;--line:#24345f;--ink:#eef2ff;--dim:#9aa8cc;--hi:#ffd21f;--ok:#22b35a;--warn:#ff6b4a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+[hidden]{display:none!important}
+button:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#060b1c">
+<link rel="icon" href="icons/icon-192.png">
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(3vw,12px);border-bottom:1px solid var(--line);background:#081129}
+.brand{font-weight:800;font-size:18px;margin-right:auto;display:flex;align-items:center;gap:8px}
+.brand svg{width:26px;height:26px}
+.seg{display:flex;background:#0f1a39;border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{padding:8px 14px;border-radius:999px;font-weight:600;font-size:15px;color:var(--dim);min-height:40px}
+.seg button[aria-pressed=true]{background:var(--hi);color:#1d1600}
+</style>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="6" height="6" rx="1.5" fill="#ffd21f"/><rect x="9" y="2" width="6" height="6" rx="1.5" fill="#19b24b"/><rect x="16" y="2" width="6" height="6" rx="1.5" fill="#e3262f"/><rect x="2" y="9" width="6" height="6" rx="1.5" fill="#1f6fe0"/><rect x="9" y="9" width="6" height="6" rx="1.5" fill="#f4f6f8"/><rect x="16" y="9" width="6" height="6" rx="1.5" fill="#ff8a1a"/><rect x="2" y="16" width="6" height="6" rx="1.5" fill="#19b24b"/><rect x="9" y="16" width="6" height="6" rx="1.5" fill="#ffd21f"/><rect x="16" y="16" width="6" height="6" rx="1.5" fill="#1f6fe0"/></svg>Học giải Rubik</div>
+  <div class="seg" id="sizes" role="group" aria-label="Loại Rubik">
+    <button data-n="2" aria-pressed="false">2x2</button><button data-n="3" aria-pressed="true">3x3</button><button data-n="4" aria-pressed="false">4x4</button>
+  </div>
+  <div class="seg" id="modes" role="group" aria-label="Chế độ">
+    <button data-m="learn" aria-pressed="true">Học</button><button data-m="free" aria-pressed="false">Tự xoay</button>
+  </div>
+</header>
+
+<style>
+.app{display:block}
+.stage{position:relative;height:max(380px,62dvh);overflow:hidden;touch-action:none;
+  background:radial-gradient(ellipse 70% 60% at 50% 46%,#1a336f 0%,#0c1838 48%,#060b1c 85%)}
+.stage::after{content:"";position:absolute;left:50%;bottom:9%;width:min(46%,300px);height:26px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);pointer-events:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:absolute;left:14px;top:12px;right:14px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:flex-start;pointer-events:none;z-index:2}
+.ov .t{margin-right:auto}
+.badge{display:inline-block;background:#bfe0ff;color:#08224a;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px}
+.badge.step{background:#fff;color:#0b1430}
+h1{margin:4px 0 0;font-size:clamp(20px,3.4vw,30px);line-height:1.1;font-weight:800;text-wrap:balance}
+.pills{display:flex;gap:5px;pointer-events:auto}
+.pills button{width:26px;height:26px;border-radius:50%;border:1.5px solid #5b6c99;font-size:12px;font-weight:800;color:var(--dim);display:grid;place-items:center}
+.pills button.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.pills button.cur{background:var(--hi);border-color:var(--hi);color:#1d1600}
+.sub{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:max-content;max-width:min(92%,720px);background:rgba(3,6,16,.78);border:1px solid #1e2b52;border-radius:10px;padding:8px 14px;font-size:15px;text-align:center;z-index:2;text-wrap:pretty}
+.sub:empty{display:none}
+.start{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;background:rgba(4,8,22,.55);z-index:3;text-align:center;padding:16px}
+.start button{background:var(--hi);color:#1d1600;font-weight:800;font-size:18px;padding:14px 28px;border-radius:999px;min-height:52px;box-shadow:0 8px 30px rgba(255,210,31,.25)}
+.start p{margin:0;color:var(--dim);font-size:14px}
+.flbl{position:absolute;left:0;top:0;z-index:1;pointer-events:none;display:flex;align-items:center;gap:7px;padding:4px 12px 4px 4px;border-radius:999px;background:#0b1430;border:2px solid #8fb4ff;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.55);white-space:nowrap}
+.flbl b{width:28px;height:28px;border-radius:50%;background:#8fb4ff;color:#0b1430;display:grid;place-items:center;font-size:16px;font-weight:800}
+.flbl span{display:flex;align-items:center;gap:5px;font-size:15px;font-weight:800;line-height:1.1}
+.flbl small{display:block;font-size:12px;font-weight:600;opacity:.9;margin-left:4px}
+.flbl svg{width:18px;height:18px}
+.flbl.fF{background:#ff2d95;border-color:#fff}.flbl.fF b{background:#fff;color:#ff2d95}
+.flbl.fU{border-color:#ffd21f}.flbl.fU b{background:#ffd21f}
+@media(max-width:600px){.flbl{padding:3px 9px 3px 3px;gap:5px}.flbl b{width:24px;height:24px;font-size:14px}.flbl span{font-size:13px}.flbl small{display:none}}
+.vreset{position:absolute;right:12px;bottom:12px;z-index:3;background:#1a2750;border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:13px;font-weight:600;min-height:40px}
+.toast{position:fixed;left:50%;bottom:18px;box-shadow:0 8px 24px rgba(0,0,0,.4);transform:translateX(-50%);background:#24345f;padding:8px 14px;border-radius:10px;font-size:14px;z-index:4;max-width:90%;text-align:center}
+.toast:empty{display:none}
+</style>
+<main class="app">
+<section class="stage" id="stage" aria-label="Khối Rubik 3D">
+  <canvas id="cv"></canvas>
+  <div id="labels" aria-hidden="true"></div>
+  <button type="button" id="viewReset" class="vreset" hidden>Về góc nhìn chuẩn</button>
+  <div class="ov"><div class="t"><span class="badge" id="badge">Làm quen</span><h1 id="title">Học giải Rubik</h1></div><div class="pills" id="pills"></div></div>
+  <div class="toast" id="toast"></div>
+  <div class="sub" id="sub"></div>
+  <div class="start" id="start"><button id="startBtn" type="button">▶&nbsp; Bắt đầu học</button><p>Bật âm thanh để nghe hướng dẫn · kéo để xoay góc nhìn</p></div>
+</section>
+
+<style>
+.side{padding:14px max(3vw,12px) 24px;display:grid;gap:12px;align-content:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.lbl{font-size:12px;font-weight:600;color:var(--dim);display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.rep{background:var(--warn);color:#fff;border-radius:999px;padding:1px 8px;font-weight:800}
+.rep:empty{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:36px}
+.chips span{min-width:36px;height:36px;padding:0 8px;border-radius:8px;background:#26345c;display:grid;place-items:center;font-weight:800;font-size:16px;white-space:nowrap}
+.chips span.done{background:var(--ok)}
+.chips span.cur{background:var(--hi);color:#1d1600;transform:translateY(-2px)}
+.chips em{color:var(--dim);font-style:normal;font-size:14px;align-self:center}
+.move{display:flex;align-items:center;gap:14px;min-height:64px;transition:border-color .2s}
+.move.on{border-color:var(--hi);background:#1c2440}
+.move b{font-size:34px;line-height:1;color:var(--hi);min-width:54px}
+.move b:empty{display:none}
+.move span{font-weight:600}
+.move span:empty::before{content:"Nước xoay đang chạy sẽ hiện ở đây";color:var(--dim);font-weight:400;font-size:14px}
+.notes{display:grid;gap:8px}
+.note{background:#16244a;border-radius:10px;padding:9px 12px;font-size:15px;font-weight:600}
+.note.hl{background:#1c2440;border:1px solid var(--hi)}
+.sum{display:grid;gap:6px;margin:0;padding:0;list-style:none;counter-reset:s}
+.sum li{display:grid;grid-template-columns:28px 1fr;gap:2px 10px;align-items:center;counter-increment:s}
+.sum li::before{content:counter(s);grid-row:span 2;width:26px;height:26px;border-radius:50%;background:var(--hi);color:#1d1600;font-weight:800;display:grid;place-items:center;font-size:13px}
+.sum b{font-size:15px}.sum code{color:var(--hi);font-size:14px;font-family:inherit;font-weight:600}
+.ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ib{width:48px;height:48px;border-radius:50%;background:#1a2750;border:1px solid var(--line);display:grid;place-items:center}
+.ib svg{width:22px;height:22px;fill:currentColor}
+.ib.big{width:58px;height:58px;background:var(--hi);color:#1d1600;border:0}
+.ib:disabled{opacity:.35;cursor:default}
+.small{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.small .seg button{padding:6px 10px;min-height:36px;font-size:14px}
+.tg{padding:8px 12px;border-radius:999px;background:#1a2750;border:1px solid var(--line);font-size:14px;font-weight:600;min-height:40px}
+.tg[aria-pressed=true]{border-color:var(--hi);color:var(--hi)}
+.prog{font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:8px}
+.bar{height:4px;background:#1a2750;border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--hi);width:0;transition:width .3s}
+.pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.pad button{height:48px;border-radius:10px;background:#1a2750;border:1px solid var(--line);font-weight:800;font-size:16px}
+.pad button:active{background:var(--hi);color:#1d1600}
+.pad .wide{background:#14204a}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{flex:1 1 auto;min-height:44px;border-radius:10px;padding:8px 12px;background:#1a2750;border:1px solid var(--line);font-weight:600}
+.acts .pri{background:var(--hi);color:#1d1600;border:0}
+.hist{font-size:14px;color:var(--dim);overflow-wrap:anywhere;min-height:22px}
+.sub2{display:none}
+.help summary{font-weight:600;cursor:pointer;min-height:28px}
+.help p{margin:8px 0 0;font-size:15px;color:#d5dcf2}
+.mrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mrow>span{font-size:13px;color:var(--dim);font-weight:600}
+#methods{flex-wrap:wrap}#methods button{min-height:38px;padding:6px 12px;font-size:14px}
+.pbig{display:grid;justify-items:center;gap:2px}.pbig span{font-size:12px;font-weight:600;color:var(--hi);white-space:nowrap}
+.subs ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.subs button{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:7px 8px;border-radius:8px;font-size:15px;line-height:1.35;color:var(--dim);min-height:40px}
+.subs i{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid #5b6c99;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800}
+.subs li.cur button{background:#1c2440;color:var(--ink);outline:1px solid var(--hi)}
+.subs li.cur i{background:var(--hi);border-color:var(--hi);color:#1d1600}
+.subs li.done button{color:#cfe9d8}.subs li.done i{background:var(--ok);border-color:var(--ok);color:#fff}
+.step .sttl{font-weight:800;font-size:16px;line-height:1.35;margin-bottom:8px}
+.step dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 10px}
+.step dt{font-size:12px;font-weight:800;color:#0b1430;background:#bfe0ff;border-radius:6px;padding:2px 7px;align-self:start;margin-top:2px;white-space:nowrap}
+.step dt:nth-of-type(2){background:var(--hi)}
+.step dt:nth-of-type(3){background:#3a4152;color:#cfd6ea}
+.step dd{margin:0;font-size:15px;line-height:1.45}
+.step dd:last-child{color:var(--dim)}
+.step.done{border-color:var(--ok)}.step.done dt:nth-of-type(3){background:var(--ok);color:#fff}.step.done dd:last-child{color:#d9f5e3;font-weight:600}
+.step code,.sub2 code{font-family:inherit;font-weight:800;color:var(--hi);white-space:nowrap}
+.hint{font-size:13px;color:var(--dim);margin:0}
+@media(max-width:899px){
+  .stage{height:clamp(240px,40dvh,380px)}
+  .stage .sub{display:none}
+  .sub2{display:block;background:#0b1430;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:16px;line-height:1.5}
+  .sub2:empty{display:none}
+  h1{font-size:19px}.badge{font-size:11px}
+  .side{padding-top:10px;gap:10px}
+  .ctrl{position:sticky;bottom:0;z-index:5;background:linear-gradient(#060b1cee,#060b1c);padding:8px 0 calc(8px + env(safe-area-inset-bottom));margin:0 -4px}
+  .move{min-height:52px;padding:8px 12px}.move b{font-size:28px}
+  .chips span{min-width:32px;height:32px;font-size:15px}
+  .top{padding:6px 10px;gap:8px}.brand{font-size:16px}.seg button{min-height:36px;padding:6px 12px}
+  .stage::after{bottom:4%}
+  .ctrl{justify-content:center}
+  .toast{bottom:96px}
+}
+@media(min-width:900px){
+  .app{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:calc(100dvh - 63px)}
+  .stage{height:100%}
+  .side{overflow-y:auto;border-left:1px solid var(--line);background:#081129}
+}
+</style>
+<aside class="side">
+  <div id="learn" class="notes" style="gap:12px">
+    <div class="mrow"><span>Cách giải</span><div class="seg" id="methods" role="group" aria-label="Cách giải"></div></div>
+    <div class="sub2" id="sub2"></div>
+    <div class="card subs" id="subs" hidden><div class="lbl"><span>Các bước nhỏ</span><span id="subsN"></span></div><ol id="subsList"></ol></div>
+    <div class="card step" id="stepCard" hidden><div class="sttl" id="stTitle"></div>
+      <dl><dt>Nhìn</dt><dd id="stSee"></dd><dt>Làm</dt><dd id="stAct"></dd><dt>Kết quả</dt><dd id="stRes"></dd></dl></div>
+    <div class="card"><div class="lbl"><span>Công thức</span><span class="rep" id="rep"></span></div><div class="chips" id="chips"></div></div>
+    <div class="card move" id="mv"><b id="mvTok"></b><span id="mvDesc"></span></div>
+    <div class="notes" id="notes"></div>
+    <div class="ctrl">
+      <button class="ib" id="prev" type="button" aria-label="Cảnh trước"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <div class="pbig"><button class="ib big" id="play" type="button" aria-label="Phát"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4v16l13-8z"/></svg></button><span id="playLbl">Phát bước này</span></div>
+      <button class="ib" id="next" type="button" aria-label="Cảnh tiếp"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      <button class="ib" id="replay" type="button" aria-label="Xem lại cảnh này"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
+    </div>
+    <div class="small">
+        <div class="seg" id="speed" role="group" aria-label="Tốc độ"><button data-s="0.6" aria-pressed="false">Chậm</button><button data-s="1" aria-pressed="true">Vừa</button><button data-s="1.6" aria-pressed="false">Nhanh</button></div>
+        <button class="tg" id="voice" type="button" aria-pressed="true">Giọng đọc</button>
+        <button class="tg" id="auto" type="button" aria-pressed="false">Tự sang bước: Tắt</button>
+        <button class="tg" id="lblTg" type="button" aria-pressed="true">Khung mặt trước: Bật</button>
+      </div>
+    <details class="card help"><summary>Cách bật giọng đọc tiếng Việt</summary>
+      <p><b>Android:</b> Cài đặt → Hệ thống (hoặc Quản lý chung) → Ngôn ngữ → Chuyển văn bản thành giọng nói. Chọn công cụ <b>Google</b>, bấm bánh răng → Cài đặt dữ liệu giọng nói → tải <b>Tiếng Việt</b>. Rồi mở app này bằng <b>Chrome</b>.</p>
+      <p><b>iPhone:</b> Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói → <b>Tiếng Việt</b> → tải giọng Linh. Mở bằng Safari hoặc app Claude.</p>
+      <p>Tải xong thì tải lại trang và bấm “Giọng đọc: Bật”.</p>
+      <p><button type="button" class="tg" id="ttsSet" hidden>Mở cài đặt giọng đọc của điện thoại</button></p>
+    </details>
+    <div><div class="prog"><span id="progT"></span><span id="progS"></span></div><div class="bar"><i id="progB"></i></div></div>
+  </div>
+  <div id="free" class="notes" style="gap:12px" hidden>
+    <div class="sub2" id="sub2f"></div>
+    <div class="card">
+      <div class="lbl"><span>Chạm để xoay</span><button class="tg" id="prime" type="button" aria-pressed="false">Ngược chiều (')</button></div>
+      <div class="pad" id="pad"></div>
+    </div>
+    <div class="acts">
+      <button class="pri" id="scr" type="button">Xáo trộn</button>
+      <button id="undo" type="button">Hoàn tác</button>
+      <button id="rewind" type="button">Tua ngược về đầu</button>
+      <button id="reset" type="button">Đặt lại</button>
+    </div>
+    <div class="card"><div class="lbl"><span>Các nước đã xoay</span><span id="cnt">0</span></div><div class="hist" id="hist">Chưa xoay nước nào</div></div>
+    <p class="hint">Bàn phím: R L U D F B để xoay, giữ Shift để xoay ngược. Kéo trên khối để đổi góc nhìn, chạm đúp để về góc cũ.</p>
+  </div>
+</aside>
+</main>
+
+<script src="three.min.js"></script>
+<script>
+{
+// Logical NxN cube engine (no rendering). Coordinates are doubled ints: -(N-1)..(N-1) step 2.
+// Faces: U=+y yellow, D=-y white, F=+z green, B=-z blue, R=+x orange, L=-x red
+const FACE_COL = { R: 'O', L: 'R', U: 'Y', D: 'W', F: 'G', B: 'B' };
+const AX = { x: 0, y: 1, z: 2 };
+const MOVE_DEF = {
+  R: ['x', 1, -1], L: ['x', -1, 1], U: ['y', 1, -1], D: ['y', -1, 1], F: ['z', 1, -1], B: ['z', -1, 1],
+};
+const ROT_DEF = { x: ['x', -1], y: ['y', -1], z: ['z', -1] };
+
+function rotVec(v, axis, q) { // q quarter turns, positive = counter-clockwise looking from +axis
+  q = ((q % 4) + 4) % 4;
+  let [x, y, z] = v;
+  for (let i = 0; i < q; i++) {
+    if (axis === 'x') [y, z] = [-z, y];
+    else if (axis === 'y') [z, x] = [-x, z];
+    else[x, y] = [-y, x];
+  }
+  return [x, y, z];
+}
+
+function makeCube(N) {
+  const m = N - 1, cubies = [];
+  for (let x = -m; x <= m; x += 2) for (let y = -m; y <= m; y += 2) for (let z = -m; z <= m; z += 2) {
+    if (Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) !== m) continue;
+    const st = [];
+    if (x === m) st.push({ n: [1, 0, 0], c: 'O' }); if (x === -m) st.push({ n: [-1, 0, 0], c: 'R' });
+    if (y === m) st.push({ n: [0, 1, 0], c: 'Y' }); if (y === -m) st.push({ n: [0, -1, 0], c: 'W' });
+    if (z === m) st.push({ n: [0, 0, 1], c: 'G' }); if (z === -m) st.push({ n: [0, 0, -1], c: 'B' });
+    const outer = [x, y, z].filter(v => Math.abs(v) === m).length;
+    cubies.push({
+      id: cubies.length, home: [x, y, z], pos: [x, y, z], st,
+      q: [0, 0, 0, 1], // orientation quaternion (x,y,z,w) for rendering
+      kind: outer === 1 ? 'center' : outer === 2 ? 'edge' : 'corner',
+      colors: st.map(s => s.c),
+    });
+  }
+  return { N, m, cubies };
+}
+
+// Parse a move token -> {axis, layers:[coords], q}
+function parseMove(cube, tok) {
+  const m = cube.m;
+  let t = tok.trim(); if (!t) return null;
+  let amt = 1;
+  if (t.endsWith("2'") || t.endsWith("'2")) { amt = 2; t = t.slice(0, -2); }
+  else if (t.endsWith('2')) { amt = 2; t = t.slice(0, -1); }
+  else if (t.endsWith("'")) { amt = -1; t = t.slice(0, -1); }
+  let all = [];
+  for (let c = -m; c <= m; c += 2) all.push(c);
+  if (ROT_DEF[t]) { const [ax, d] = ROT_DEF[t]; return { tok, axis: ax, layers: all, q: d * amt, rot: true }; }
+  let wide = false, inner = false, f = t[0];
+  if (t.length === 2 && t[1] === 'w') wide = true;
+  else if (t.length === 1 && f === f.toLowerCase()) { inner = true; f = f.toUpperCase(); }
+  else if (t.length !== 1) throw new Error('bad move ' + tok);
+  const def = MOVE_DEF[f]; if (!def) throw new Error('bad move ' + tok);
+  const [ax, side, d] = def;
+  let layers;
+  if (inner) layers = [side * (m - 2)];
+  else if (wide) layers = [side * m, side * (m - 2)];
+  else layers = [side * m];
+  return { tok, axis: ax, layers, q: d * amt };
+}
+
+function quatMul(a, b) {
+  const [ax, ay, az, aw] = a, [bx, by, bz, bw] = b;
+  return [aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx,
+  aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz];
+}
+function axisQuat(axis, ang) {
+  const s = Math.sin(ang / 2), c = Math.cos(ang / 2);
+  return axis === 'x' ? [s, 0, 0, c] : axis === 'y' ? [0, s, 0, c] : [0, 0, s, c];
+}
+
+const QV=[0,0.5,Math.SQRT1_2,1];
+function snapQ(v){const s=v<0?-1:1,a=Math.abs(v);let b=QV[0];for(const q of QV)if(Math.abs(q-a)<Math.abs(b-a))b=q;return s*b;}
+function applyMove(cube, mv) {
+  const a = AX[mv.axis];
+  const sel = cube.cubies.filter(c => mv.layers.includes(c.pos[a]));
+  const rq = axisQuat(mv.axis, mv.q * Math.PI / 2);
+  for (const c of sel) {
+    c.pos = rotVec(c.pos, mv.axis, mv.q);
+    for (const s of c.st) s.n = rotVec(s.n, mv.axis, mv.q);
+    c.q = quatMul(rq, c.q).map(snapQ);
+  }
+  return sel;
+}
+
+function tokens(alg) { return (alg || '').trim().split(/\s+/).filter(Boolean); }
+function invertTok(t) {
+  if (t.endsWith('2')) return t;
+  if (t.endsWith("'")) return t.slice(0, -1);
+  return t + "'";
+}
+function invertAlg(alg) { return tokens(alg).reverse().map(invertTok).join(' '); }
+function runAlg(cube, alg) { for (const t of tokens(alg)) applyMove(cube, parseMove(cube, t)); }
+
+// Facelet read: color at face f, for checks
+function faceColors(cube, face) {
+  const [ax, side] = { R: [0, 1], L: [0, -1], U: [1, 1], D: [1, -1], F: [2, 1], B: [2, -1] }[face];
+  const out = [];
+  for (const c of cube.cubies) if (c.pos[ax] === side * cube.m)
+    for (const s of c.st) if (s.n[ax] === side) out.push({ pos: c.pos, c: s.c, cub: c });
+  return out;
+}
+function isSolved(cube) {
+  for (const f of 'RLUDFB') { const cs = faceColors(cube, f).map(o => o.c); if (cs.some(c => c !== cs[0])) return false; }
+  return true;
+}
+
+if (typeof module !== 'undefined') module.exports = { makeCube, parseMove, applyMove, runAlg, invertAlg, tokens, faceColors, isSolved, rotVec };
+
+// Lesson scripts. Each scene: badge, title, step (0 = intro), cap (spoken subtitle), notes[],
+// segs: [{a, n, cap, note, fast}], setup (string, optional: default = inverse of all segs), mask, summary
+const SUNE_FLIP = "F R U R' U' F'";
+const MASKS = {
+  all: () => true,
+  ctr: c => c.kind === 'center',
+  edg: c => c.kind === 'edge',
+  cor: c => c.kind === 'corner',
+  cross: c => c.kind === 'center' || (c.kind === 'edge' && c.has.W),
+  white: c => c.kind === 'center' || c.has.W,
+  white2: c => c.has.W,
+  layer1: c => c.kind === 'center' || c.bot,
+  f2l: c => c.kind === 'center' || !c.top,
+  yTop: (c, col) => !c.top || c.kind === 'center' || col === 'Y',
+  yTopE: (c, col) => !c.top || c.kind !== 'corner' || col === 'Y',
+  noCor: c => c.kind !== 'corner',
+  wyCtr: c => c.kind === 'center' && (c.has.W || c.has.Y),
+  yauCross: c => (c.kind === 'center' && (c.has.W || c.has.Y)) || (c.kind === 'edge' && c.has.W),
+  yauCtr: c => c.kind === 'center' || (c.kind === 'edge' && c.has.W),
+};
+
+const LESSONS = {
+  3: {
+    name: 'Rubik 3x3',
+    steps: ['Dấu cộng trắng', '4 góc trắng', 'Tầng giữa', 'Dấu cộng vàng', 'Khớp cạnh vàng', 'Góc vàng về đúng chỗ', 'Xoay góc vàng'],
+    scenes: [
+      { badge: 'Ai cũng làm được', title: 'Giải Rubik 3x3 chỉ với 7 bước', step: 0, mask: 'all',
+        setup: "R U2 F' L D2 B R' U F2 L' D B2 U'",
+        cap: 'Khối Rubik này trông rối tung đúng không? Chỉ với bảy bước đơn giản, chính bạn cũng sẽ giải được nó như thế này.',
+        segs: [{ a: "U B2 D' L F2 U' R B' D2 L' F U2 R'", fast: true, note: 'Xem kết quả trước nhé!' }] },
+      { badge: 'Cách học dễ nhất', title: 'Mảnh màu và mảnh xám', step: 0, mask: 'cross', setup: "R U2 F' L D2 B R' U F2 L' D B2 U'",
+        cap: 'Bí quyết của bài này: mình chỉ tô màu những mảnh bạn cần để ý, còn lại để màu xám.',
+        notes: ['Mảnh có màu = mảnh cần để ý', 'Mảnh xám = tạm bỏ qua'], segs: [] },
+      { badge: 'Làm quen', title: 'Tâm: 6 mảnh đứng yên', step: 0, mask: 'ctr',
+        cap: 'Mảnh ở chính giữa mỗi mặt gọi là tâm. Tâm không bao giờ đổi chỗ, nên tâm màu gì thì cả mặt đó sẽ là màu ấy.',
+        notes: ['TÂM: 6 mảnh, đứng yên mãi mãi'], segs: [{ a: "R U F' L D' B" }] },
+      { badge: 'Làm quen', title: 'Cạnh và góc', step: 0, mask: 'edg',
+        cap: 'Mảnh có hai màu gọi là cạnh, có mười hai cạnh.', notes: ['CẠNH: 2 màu (12 mảnh)'], segs: [] },
+      { badge: 'Làm quen', title: 'Cạnh và góc', step: 0, mask: 'cor',
+        cap: 'Mảnh có ba màu gọi là góc, có tám góc.', notes: ['GÓC: 3 màu (8 mảnh)'], segs: [] },
+      { badge: 'Làm quen', title: 'Màu đối diện', step: 0, mask: 'all',
+        cap: 'Và nhớ nhé: trắng luôn đối diện vàng, xanh lá đối diện xanh dương, đỏ đối diện cam.',
+        notes: ['Trắng – Vàng', 'Xanh lá – Xanh dương', 'Đỏ – Cam'], segs: [{ a: 'y', n: 4 }, { a: 'x2 x2' }] },
+      { badge: 'Đọc công thức', title: 'R = mặt Phải', step: 0, mask: 'all',
+        cap: 'Tiếp theo là cách đọc công thức. Mỗi chữ cái là một mặt. R là mặt phải: R đẩy mặt phải lên trên, R phẩy kéo xuống dưới.',
+        segs: [{ a: "R R'" }] },
+      { badge: 'Đọc công thức', title: 'U = mặt Trên', step: 0, mask: 'all',
+        cap: 'U là mặt trên. U gạt sang trái, U phẩy gạt sang phải.', segs: [{ a: "U U'" }] },
+      { badge: 'Đọc công thức', title: 'F = mặt Trước', step: 0, mask: 'all',
+        cap: 'F là mặt trước. F xoay thuận chiều kim đồng hồ, F phẩy xoay ngược lại.', segs: [{ a: "F F'" }] },
+      { badge: 'Đọc công thức', title: 'L, D và số 2', step: 0, mask: 'all',
+        cap: 'L là mặt trái: L kéo xuống, L phẩy đẩy lên. D là mặt dưới: D gạt sang phải, D phẩy gạt sang trái. Còn số 2, như R hai, nghĩa là xoay hai lần.',
+        segs: [{ a: "L L' D D' R2 R2" }] },
+      { badge: 'Đọc công thức', title: 'Mẹo nhớ', step: 0, mask: 'all',
+        cap: 'Mẹo nhớ: nhìn thẳng vào mặt đó, không có dấu phẩy là xoay thuận chiều kim đồng hồ, có dấu phẩy là ngược lại. Còn y là xoay cả khối sang trái. Thử luôn trên tay nhé!',
+        notes: ['Không phẩy = thuận kim đồng hồ', "Có phẩy (') = ngược lại"], segs: [{ a: "R R' y y'" }] },
+      // Step 1
+      { badge: 'Bước 1/7', title: 'Dấu cộng trắng', step: 1, mask: 'cross', setup: "R U2 F' L D2 B R' U F2 L' D B2 U'",
+        cap: 'Bước một: làm dấu cộng trắng. Bây giờ chỉ để ý tới các tâm và bốn cạnh có màu trắng.',
+        notes: ['Chỉ để ý: 4 cạnh có màu TRẮNG'], segs: [] },
+      { badge: 'Bước 1/7', title: 'Dấu cộng trắng', step: 1, mask: 'cross', setup: "L2 B2 R2 F2 U R'",
+        cap: 'Cách dễ nhất là làm bông hoa: đưa bốn cạnh trắng lên mặt trên, quây quanh tâm vàng như bốn cánh hoa. Bước này không cần công thức, cứ xoay tự do.',
+        notes: ['BÔNG HOA: 4 cạnh trắng quanh tâm VÀNG'],
+        segs: [{ a: 'R', cap: 'Ví dụ ở đây, cánh hoa cuối cùng đang nằm ở tầng giữa, mặt trắng nhìn ra phía trước. Chỉ cần xoay mặt phải lên là xong bông hoa. Nhớ chừa chỗ trống ở trên để đón nó nhé.', note: 'Cạnh trắng ở tầng giữa → xoay R đưa lên' }] },
+      { badge: 'Bước 1/7', title: 'Dấu cộng trắng', step: 1, mask: 'cross', setup: 'L2 B2 R2 F2 U',
+        cap: 'Giờ biến bông hoa thành dấu cộng.',
+        segs: [
+          { a: "U'", cap: 'Xoay mặt trên cho tới khi màu còn lại của một cánh hoa trùng với tâm bên dưới nó.', note: 'Xoay U cho màu cạnh TRÙNG màu tâm' },
+          { a: 'F2', cap: 'Trùng rồi thì xoay mặt đó hai lần, cánh hoa sẽ chạy xuống đáy.', note: 'Trùng rồi → xoay mặt đó 2 lần' },
+          { a: 'R2 B2 L2', cap: 'Làm tương tự với ba cánh còn lại.', note: 'Lặp lại cho 3 cánh còn lại' }] },
+      { badge: 'Bước 1/7', title: 'Dấu cộng trắng', step: 1, mask: 'cross',
+        cap: 'Lật lên xem mặt dưới: một dấu cộng trắng, và màu các cạnh khớp với tâm bên cạnh. Xong bước một!',
+        notes: ['Dấu cộng trắng ✓', 'Cạnh khớp màu tâm ✓'], segs: [{ a: 'x2' }, { a: 'x2' }] },
+      // Step 2
+      { badge: 'Bước 2/7', title: '4 góc trắng', step: 2, mask: 'white', setup: "R U R' U2 L' U' L F' U2 F",
+        cap: 'Bước hai: đặt bốn góc trắng. Giữ dấu cộng trắng ở dưới đáy. Giờ ta để ý thêm các góc có màu trắng.',
+        notes: ['Để ý thêm: các GÓC có màu trắng'], segs: [] },
+      { badge: 'Bước 2/7', title: '4 góc trắng', step: 2, mask: 'white',
+        cap: 'Tìm một góc trắng ở tầng trên.',
+        segs: [
+          { a: 'U2', cap: 'Xoay mặt trên để đưa nó tới góc trước bên phải, ngay phía trên chỗ của nó.', note: 'Đưa góc tới TRƯỚC-PHẢI, tầng trên' },
+          { a: "R U R' U'", n: 1, cap: 'Rồi lặp lại công thức quan trọng nhất bài: R, U, R phẩy, U phẩy, cho đến khi góc vào đúng chỗ. Ở đây màu trắng nhìn sang phải, nên chỉ cần làm một lần.', note: 'Trắng nhìn sang PHẢI → 1 lần' }] },
+      { badge: 'Bước 2/7', title: '4 góc trắng', step: 2, mask: 'white',
+        cap: 'Góc này có màu trắng nhìn về phía trước: cần làm năm lần.',
+        segs: [{ a: "R U R' U'", n: 5, note: 'Trắng nhìn ra TRƯỚC → 5 lần' }] },
+      { badge: 'Bước 2/7', title: '4 góc trắng', step: 2, mask: 'white',
+        cap: 'Góc này màu trắng nhìn lên trên: cần ba lần. Mẹo nhỏ: nếu góc trắng bị kẹt ở dưới đáy nhưng sai chỗ, đưa nó về trước bên phải và làm công thức một lần để đẩy nó lên.',
+        notes: ['Mẹo: góc kẹt sai ở dưới? → làm 1 lần để đẩy nó lên'],
+        segs: [{ a: "U'" }, { a: "R U R' U'", n: 3, note: 'Trắng nhìn LÊN TRÊN → 3 lần' }] },
+      { badge: 'Bước 2/7', title: '4 góc trắng', step: 2, mask: 'layer1',
+        cap: 'Lật lên xem: mặt trắng đã hoàn chỉnh, và tầng một xung quanh cũng khớp màu. Xong bước hai!',
+        notes: ['Mặt trắng ✓', 'Tầng 1 ✓'], segs: [{ a: 'x2' }, { a: 'x2' }] },
+      // Step 3
+      { badge: 'Bước 3/7', title: 'Tầng giữa', step: 3, mask: 'f2l', setup: "F' U' F U R U R' U' U",
+        cap: 'Bước ba: hoàn thành tầng giữa. Ta để ý các cạnh không có màu vàng ở tầng trên.',
+        notes: ['Tìm cạnh KHÔNG có màu vàng ở tầng trên'], segs: [] },
+      { badge: 'Bước 3/7', title: 'Tầng giữa: sang phải', step: 3, mask: 'f2l',
+        cap: 'Tìm một cạnh như vậy ở tầng trên.',
+        segs: [
+          { a: "U'", cap: 'Xoay mặt trên cho màu phía trước của nó khớp với tâm, tạo thành chữ T ngược.', note: 'Chữ T ngược: màu trước khớp tâm' },
+          { a: "U R U' R' U' F' U F", cap: 'Màu trên của cạnh này trùng với tâm bên phải, nên ta đưa nó sang phải bằng công thức: U, R, U phẩy, R phẩy, U phẩy, F phẩy, U, F.', note: 'Màu trên trùng tâm PHẢI → công thức sang phải' }] },
+      { badge: 'Bước 3/7', title: 'Tầng giữa: sang trái', step: 3, mask: 'f2l',
+        cap: 'Cạnh tiếp theo có màu trên trùng tâm bên trái.',
+        segs: [
+          { a: 'U', note: 'Chữ T ngược: màu trước khớp tâm' },
+          { a: "U' L' U L U F U' F'", cap: 'Dùng công thức sang trái, đối xứng với cái vừa rồi: U phẩy, L phẩy, U, L, U, F, U phẩy, F phẩy.', note: 'Màu trên trùng tâm TRÁI → công thức sang trái' }] },
+      { badge: 'Bước 3/7', title: 'Tầng giữa', step: 3, mask: 'f2l',
+        cap: 'Xoay khối ra sau và làm tương tự cho hai cạnh còn lại. Nếu một cạnh bị kẹt sai ở tầng giữa, cứ làm một công thức bất kỳ để đẩy nó lên trên rồi làm lại.',
+        notes: ['Tầng 1 + tầng 2 ✓', 'Mẹo: cạnh kẹt sai → làm 1 công thức để đẩy lên'], segs: [{ a: 'y2' }, { a: 'y2' }] },
+      // Step 4
+      { badge: 'Bước 4/7', title: 'Dấu cộng vàng', step: 4, mask: 'yTop',
+        cap: 'Ba bước cuối dành cho mặt vàng. Bước bốn: làm dấu cộng vàng. Chỉ nhìn các cạnh vàng trên mặt trên. Bạn sẽ gặp một trong ba hình: một chấm, chữ L, hoặc gạch ngang.',
+        notes: ['Chấm → chữ L → gạch ngang → dấu cộng'],
+        segs: [
+          { a: SUNE_FLIP, cap: 'Công thức là: F, R, U, R phẩy, U phẩy, F phẩy. Đang là một chấm thì làm một lần, ta được chữ L.', note: 'CHẤM → làm 1 lần' },
+          { a: 'U2', cap: 'Với chữ L, xoay mặt trên để chữ L nằm ở góc trên bên trái, như kim đồng hồ chỉ chín giờ và mười hai giờ.', note: 'Chữ L: đặt ở 9 giờ và 12 giờ' },
+          { a: SUNE_FLIP, cap: 'Làm công thức, ta được gạch ngang.', note: 'Chữ L → làm 1 lần' },
+          { a: SUNE_FLIP, cap: 'Gạch ngang thì giữ nằm ngang, làm công thức thêm lần nữa. Dấu cộng vàng đã xuất hiện!', note: 'GẠCH NGANG (nằm ngang) → làm 1 lần' }] },
+      // Step 5
+      { badge: 'Bước 5/7', title: 'Khớp cạnh vàng', step: 5, mask: 'yTopE',
+        cap: 'Bước năm: khớp màu các cạnh vàng với tâm.',
+        segs: [
+          { a: 'U', cap: 'Xoay mặt trên cho tới khi có hai cạnh khớp màu với tâm bên dưới. Cầm sao cho hai cạnh đúng nằm phía sau và bên phải.', note: '2 cạnh khớp: ở SAU và PHẢI' },
+          { a: "R U R' U R U2 R'", cap: 'Làm công thức: R, U, R phẩy, U, R, U hai, R phẩy.', note: '2 cạnh đúng ở SAU + PHẢI' },
+          { a: 'U', cap: 'Rồi xoay U một lần. Nếu hai cạnh đúng nằm đối diện nhau, cứ làm công thức một lần rồi kiểm tra lại.', note: '4 cạnh khớp ✓' }] },
+      // Step 6
+      { badge: 'Bước 6/7', title: 'Góc vàng về đúng chỗ', step: 6, mask: 'all',
+        cap: 'Bước sáu: đưa các góc vàng về đúng chỗ. Góc đúng chỗ là khi ba màu của nó trùng với ba tâm xung quanh, chưa cần đúng hướng.',
+        notes: ['Góc ĐÚNG CHỖ: 3 màu trùng 3 tâm (chưa cần đúng hướng)', 'Không có góc nào đúng → làm công thức 1 lần ở đâu cũng được'],
+        segs: [{ a: "U R U' L' U R' U' L", n: 2, cap: 'Tìm một góc như vậy và đặt ở trước bên phải. Làm công thức: U, R, U phẩy, L phẩy, U, R phẩy, U phẩy, L. Ba góc còn lại sẽ đổi chỗ vòng quanh. Chưa xong thì làm thêm một lần nữa.', note: '3 góc còn lại đổi chỗ vòng quanh' }] },
+      { badge: 'Bước 6/7', title: 'Không có góc nào đúng chỗ', step: 6, mask: 'all',
+        cap: 'Có lúc nhìn khắp mặt trên mà không có góc nào đúng chỗ. Đừng lo.',
+        notes: ['Không có góc đúng → làm 1 lần ở đâu cũng được', 'Sẽ có 1 góc đúng → đặt nó ở TRƯỚC-PHẢI → làm tiếp'],
+        segs: [
+          { a: "U R U' L' U R' U' L", cap: 'Cứ làm công thức một lần ở vị trí nào cũng được. Sau đó sẽ có đúng một góc về đúng chỗ.', note: 'Không có góc đúng → làm 1 lần' },
+          { a: 'y', cap: 'Xoay cả khối để góc đúng đó nằm ở trước bên phải.', note: 'Đặt góc đúng ở TRƯỚC-PHẢI' },
+          { a: "U R U' L' U R' U' L", cap: 'Rồi làm công thức như bình thường. Xong bước sáu!', note: '3 góc còn lại đổi chỗ vòng quanh' },
+          { a: "y'", note: 'Cầm khối lại như lúc đầu' }] },
+      // Step 7
+      { badge: 'Bước 7/7', title: 'Xoay góc vàng', step: 7, mask: 'all',
+        cap: 'Bước cuối: xoay góc vàng. Mặt vàng ở trên, góc chưa đúng ở trước bên phải.',
+        segs: [
+          { a: "R' D' R D", n: 4, cap: 'Lặp lại: R phẩy, D phẩy, R, D, cho tới khi màu vàng của góc đó hướng lên trên. Lúc này phía dưới trông như bị phá hỏng. Đừng lo, hoàn toàn bình thường!', note: 'Lặp tới khi màu vàng hướng LÊN' },
+          { a: 'U', cap: 'Chỉ xoay mặt trên để đưa góc tiếp theo về trước bên phải, rồi lặp tiếp. Tuyệt đối không xoay cả khối.', note: 'Chỉ xoay U! KHÔNG xoay cả khối' },
+          { a: "R' D' R D", n: 2, note: 'Lặp tới khi màu vàng hướng LÊN' },
+          { a: "U'", cap: 'Khi mọi góc vàng đã hướng lên, tầng dưới tự lành lại. Xoay mặt trên một chút, và... hoàn thành!', note: 'Tầng dưới tự lành lại!' }] },
+      { badge: 'Bạn đã làm được!', title: 'Tóm tắt 7 bước', step: 8, mask: 'all', summary: true,
+        cap: 'Chúc mừng, bạn vừa giải xong khối Rubik! Lần đầu có thể mất mười lăm phút, nhưng luyện vài hôm, bạn sẽ giải dưới hai phút.',
+        segs: [{ a: 'y', n: 4 }] },
+    ],
+    summary: [['Dấu cộng trắng', 'bông hoa → xoay 2 lần'], ['4 góc trắng', "R U R' U'"], ['Tầng giữa', "U R U' R' U' F' U F"],
+      ['Dấu cộng vàng', "F R U R' U' F'"], ['Khớp cạnh vàng', "R U R' U R U2 R' U"], ['Góc vàng đúng chỗ', "U R U' L' U R' U' L"], ['Xoay góc vàng', "R' D' R D"]],
+  },
+
+  2: {
+    name: 'Rubik 2x2',
+    steps: ['Mặt trắng', 'Góc vàng về đúng chỗ', 'Xoay góc vàng'],
+    scenes: [
+      { badge: 'Dễ nhất', title: 'Giải Rubik 2x2 chỉ với 3 bước', step: 0, mask: 'all', setup: "R U' F2 R' U F' R2 U' F",
+        cap: 'Rubik hai nhân hai chỉ có tám góc. Tin vui: nó dùng đúng các công thức của khối ba nhân ba, và chỉ cần ba bước.',
+        segs: [{ a: "F' U R2 F U' R F2 U R'", fast: true, note: 'Xem kết quả trước nhé!' }] },
+      { badge: 'Làm quen', title: 'Không có tâm', step: 0, mask: 'all',
+        cap: 'Khối hai nhân hai không có tâm, nên ta không có màu chuẩn cố định. Thay vào đó, các góc phải khớp màu với nhau.',
+        notes: ['8 GÓC, mỗi góc 3 màu', 'Không có tâm → khớp màu giữa các góc'], segs: [{ a: 'y', n: 4 }] },
+      { badge: 'Đọc công thức', title: 'R, U, L, D', step: 0, mask: 'all',
+        cap: 'Cách đọc công thức giống hệt ba nhân ba. R đẩy mặt phải lên, R phẩy kéo xuống. U gạt mặt trên sang trái. L kéo mặt trái xuống. D gạt mặt dưới sang phải.',
+        notes: ['Không phẩy = thuận kim đồng hồ', "Có phẩy (') = ngược lại"], segs: [{ a: "R R' U U' L L' D D'" }] },
+      { badge: 'Bước 1/3', title: 'Mặt trắng', step: 1, mask: 'white2', setup: "R U R' U2 R U2 R' U' F' U F",
+        cap: 'Bước một: làm mặt trắng ở dưới. Chọn một góc trắng làm chuẩn ở dưới đáy, rồi đưa ba góc trắng còn lại vào bên cạnh nó. Mỗi góc phải vào đúng chỗ: màu bên hông của nó phải trùng màu với góc nằm cạnh nó ở tầng dưới.',
+        notes: ['Chỉ để ý: các góc có màu TRẮNG', 'Màu bên hông phải TRÙNG với góc bên cạnh', 'Màu đối diện: Trắng–Vàng, Xanh lá–Xanh dương, Đỏ–Cam'], segs: [] },
+      { badge: 'Bước 1/3', title: 'Mặt trắng', step: 1, mask: 'white2',
+        cap: 'Đưa góc trắng tới trước bên phải tầng trên, ngay trên chỗ trống của nó.',
+        segs: [
+          { a: 'U2', note: 'Đưa góc tới TRƯỚC-PHẢI, tầng trên' },
+          { a: "R U R' U'", n: 5, cap: 'Rồi lặp lại R, U, R phẩy, U phẩy cho tới khi góc vào đúng chỗ, giống bước hai của ba nhân ba.', note: 'Lặp tới khi góc vào chỗ' }] },
+      { badge: 'Bước 1/3', title: 'Mặt trắng', step: 1, mask: 'white2',
+        cap: 'Màu trắng nhìn sang phải thì chỉ một lần, nhìn lên trên thì ba lần, nhìn ra trước thì năm lần. Nếu một góc trắng bị kẹt sai ở dưới đáy, đưa nó về trước bên phải và làm công thức một lần để đẩy nó lên trên.',
+        notes: ['Phải → 1 lần', 'Lên trên → 3 lần', 'Ra trước → 5 lần', 'Góc kẹt sai ở đáy → làm 1 lần để đẩy lên'], segs: [{ a: "U'" }, { a: "R U R' U'", n: 3 }] },
+      { badge: 'Bước 1/3', title: 'Mặt trắng', step: 1, mask: 'all',
+        cap: 'Lật lên kiểm tra: mặt trắng hoàn chỉnh, và hai màu ở mỗi mặt bên của tầng dưới phải khớp nhau. Xong bước một!',
+        notes: ['Mặt trắng ✓', 'Tầng dưới khớp màu ✓'], segs: [{ a: 'x2' }, { a: 'x2' }] },
+      { badge: 'Bước 2/3', title: 'Góc vàng về đúng chỗ', step: 2, mask: 'all',
+        cap: 'Bước hai: đưa các góc vàng về đúng chỗ. Màu vàng chưa cần hướng lên trên. Mỗi góc ở tầng trên có màu vàng và hai màu khác. Góc đúng chỗ là khi hai màu khác đó giống hai màu tầng dưới ở hai mặt bên cạnh nó, dù chúng đang nằm ở mặt nào.',
+        notes: ['Màu vàng CHƯA cần hướng lên', 'Góc đúng chỗ: 2 màu (ngoài vàng) giống 2 màu tầng dưới bên cạnh', 'Có 1 góc đúng → để nó ở TRƯỚC-PHẢI, làm công thức', 'Có 2 góc đúng → BẪY! Xoay U thử vị trí khác', 'Không vị trí nào có đúng 1 góc → làm công thức 1 lần ở đâu cũng được, rồi tìm lại'],
+        segs: [
+          { a: 'U', cap: 'Chú ý: ở đây đang có hai góc đúng chỗ, bên trái. Với khối hai nhân hai, hai góc đúng là cái bẫy: làm công thức sẽ lặp mãi không xong. Hãy xoay mặt trên, thử từng vị trí, tới khi có đúng một góc đúng chỗ.', note: '2 góc đúng = BẪY → xoay U tìm vị trí khác' },
+          { a: "U R U' L' U R' U' L", cap: 'Giờ chỉ còn một góc đúng, nằm ở trước bên phải. Làm công thức: U, R, U phẩy, L phẩy, U, R phẩy, U phẩy, L. Ba góc còn lại đổi chỗ vòng quanh, và cả bốn góc đã đúng chỗ.', note: 'Đúng 1 góc, ở TRƯỚC-PHẢI → công thức' }] },
+      { badge: 'Bước 2/3', title: 'Góc vàng về đúng chỗ', step: 2, mask: 'all',
+        cap: 'Một lần chưa xong thì giữ nguyên, không xoay gì, làm thêm lần nữa. Góc đúng ở trước bên phải luôn đứng yên, ba góc kia xoay vòng.',
+        notes: ['Góc TRƯỚC-PHẢI đứng yên, 3 góc kia xoay vòng', 'Chưa xong → làm thêm 1 lần'],
+        segs: [{ a: "U R U' L' U R' U' L", n: 2, note: '3 góc còn lại đổi chỗ vòng quanh' }] },
+      { badge: 'Bước 3/3', title: 'Xoay góc vàng', step: 3, mask: 'all',
+        cap: 'Bước cuối: xoay góc vàng, giống hệt bước bảy của ba nhân ba.',
+        segs: [
+          { a: "R' D' R D", n: 2, cap: 'Góc chưa đúng ở trước bên phải. Lặp lại R phẩy, D phẩy, R, D cho tới khi màu vàng hướng lên.', note: 'Lặp tới khi màu vàng hướng LÊN' },
+          { a: 'U', cap: 'Chỉ xoay mặt trên để đưa góc tiếp theo tới trước bên phải. Không xoay cả khối.', note: 'Chỉ xoay U!' },
+          { a: "R' D' R D", n: 4, note: 'Lặp tới khi màu vàng hướng LÊN' },
+          { a: "U'", cap: 'Tầng dưới tự lành lại. Xoay mặt trên cho khớp, và hoàn thành!', note: 'Hoàn thành!' }] },
+      { badge: 'Bạn đã làm được!', title: 'Tóm tắt 3 bước', step: 4, mask: 'all', summary: true,
+        cap: 'Chúc mừng! Giải được hai nhân hai rồi thì ba nhân ba chỉ cần học thêm bốn bước nữa.', segs: [{ a: 'y', n: 4 }] },
+    ],
+    summary: [['Mặt trắng', "R U R' U'"], ['Góc vàng đúng chỗ', "U R U' L' U R' U' L"], ['Xoay góc vàng', "R' D' R D"]],
+  },
+
+  4: {
+    name: 'Rubik 4x4',
+    steps: ['Ghép tâm', 'Ghép cạnh đôi', 'Giải như 3x3', 'Lỗi lật cạnh', 'Lỗi đổi cạnh'],
+    scenes: [
+      { badge: 'Biến 4x4 thành 3x3', title: 'Giải Rubik 4x4', step: 0, mask: 'all', setup: "Rw U2 R' F u2 L B2 r' U Fw2 D' R2 F' U2",
+        cap: 'Rubik bốn nhân bốn trông khó, nhưng cách giải rất gọn: biến nó thành một khối ba nhân ba lớn, rồi giải bằng bảy bước bạn đã học.',
+        segs: [{ a: "U2 F R2 D Fw2 U' r B2 L' u2 F' R U2 Rw'", fast: true, note: 'Xem kết quả trước nhé!' }] },
+      { badge: 'Làm quen', title: 'Tâm 2x2', step: 0, mask: 'ctr',
+        cap: 'Mỗi mặt có bốn mảnh tâm, và chúng di chuyển được. Ghép đủ bốn mảnh cùng màu, ta được một tâm lớn.',
+        notes: ['TÂM: 4 mảnh mỗi mặt (24 mảnh)'], segs: [] },
+      { badge: 'Làm quen', title: 'Cạnh đôi', step: 0, mask: 'edg',
+        cap: 'Mỗi cạnh gồm hai nửa giống hệt nhau. Ghép hai nửa lại, ta được một cạnh như khối ba nhân ba.',
+        notes: ['CẠNH ĐÔI: 2 nửa (24 mảnh)', 'GÓC: 8 mảnh như 3x3'], segs: [] },
+      { badge: 'Đọc công thức', title: 'Chữ w và chữ thường', step: 0, mask: 'all',
+        cap: 'Hai ký hiệu mới. R w nghĩa là xoay hai lớp bên phải cùng lúc. R chữ thường nghĩa là chỉ xoay lớp bên trong.',
+        notes: ['Rw = 2 lớp phải', 'r = chỉ lớp trong bên phải', 'Uw = 2 lớp trên'], segs: [{ a: "Rw Rw' r r' Uw Uw'" }] },
+      // Step 1 centers
+      { badge: 'Bước 1/5', title: 'Ghép tâm', step: 1, mask: 'ctr', setup: "Rw U2 R' F u2 L B2 r' U Fw2 D' R2 F' U2",
+        cap: 'Bước một: ghép tâm. Bắt đầu với tâm trắng, rồi tâm vàng ở mặt đối diện. Chỉ để ý các mảnh tâm.',
+        notes: ['Thứ tự: trắng → vàng → 4 mặt bên'], segs: [] },
+      { badge: 'Bước 1/5', title: 'Ghép tâm', step: 1, mask: 'ctr',
+        cap: 'Mẹo: đặt mảnh cần ghép ở mặt trên, đúng phía trên cột trống. Rồi dùng r, U, r phẩy để thả nó vào mà không làm hỏng phần đã ghép.',
+        segs: [{ a: "r U r'", note: 'Thả mảnh tâm vào: r U r\'' }, { a: "r U2 r'", note: 'Tiếp tục với cặp còn lại' }] },
+      { badge: 'Bước 1/5', title: 'Ghép tâm', step: 1, mask: 'ctr',
+        cap: 'Bốn tâm còn lại phải đúng thứ tự màu quanh khối: xanh lá, cam, xanh dương, đỏ. Nếu sai thứ tự, khối sẽ không giải được.',
+        notes: ['Quanh khối: xanh lá → cam → xanh dương → đỏ'], segs: [{ a: 'y', n: 4 }] },
+      // Step 2 edges
+      { badge: 'Bước 2/5', title: 'Ghép cạnh đôi', step: 2, mask: 'noCor',
+        cap: 'Bước hai: ghép cạnh đôi. Đặt hai nửa của cùng một cạnh ở trước bên trái và trước bên phải, tầng giữa.',
+        notes: ['Hai nửa: TRƯỚC-TRÁI và TRƯỚC-PHẢI'],
+        segs: [
+          { a: "Uw'", cap: 'Xoay U w phẩy: hai nửa ghép lại ở trước bên phải.', note: 'Hai nửa ghép lại!' },
+          { a: "R U' R' F R' F' R", cap: 'Đưa cạnh vừa ghép lên trên, đổi bằng một cạnh chưa ghép: R, U phẩy, R phẩy, F, R phẩy, F phẩy, R.', note: 'Cất cạnh đã ghép lên trên' },
+          { a: 'Uw', cap: 'Rồi xoay U w để trả các tâm về chỗ cũ. Lặp lại cho tới khi đủ mười hai cạnh.', note: 'Trả tâm về' }] },
+      // Step 3
+      { badge: 'Bước 3/5', title: 'Giải như 3x3', step: 3, mask: 'all', setup: "R U F' L D2 B' U2 R2 F D'",
+        cap: 'Bước ba: giờ coi mỗi khối tâm là một tâm, mỗi cạnh đôi là một cạnh, và giải bằng bảy bước của ba nhân ba. Chỉ dùng các lớp ngoài cùng.',
+        notes: ['Chỉ xoay lớp ngoài: R U F L D B', 'Dùng đúng 7 bước của 3x3'],
+        segs: [{ a: "D F' R2 U2 B D2 L' F U' R'", fast: true }] },
+      // Step 4 OLL parity
+      { badge: 'Bước 4/5', title: 'Lỗi lật cạnh', step: 4, mask: 'yTop',
+        cap: 'Hai lỗi chỉ có ở bốn nhân bốn. Lỗi thứ nhất xuất hiện ở bước dấu cộng vàng: số cạnh vàng hướng lên là số lẻ, một hoặc ba. Đặt một cạnh bị lật, tức là màu vàng không hướng lên, ở phía trước rồi làm công thức dài này. Sau đó làm tiếp bước dấu cộng vàng như ba nhân ba.',
+        notes: ['Khi nào: số cạnh vàng hướng lên LẺ (1 hoặc 3)', 'Đặt 1 cạnh bị lật ở PHÍA TRƯỚC', 'Xong → làm tiếp dấu cộng vàng', 'r, l = chỉ lớp trong'],
+        segs: [{ a: "r2 B2 U2 l U2 r' U2 r U2 F2 r F2 l' B2 r2", note: 'Cạnh đã được lật lại' }] },
+      // Step 5 PLL parity
+      { badge: 'Bước 5/5', title: 'Lỗi đổi cạnh', step: 5, mask: 'all',
+        cap: 'Lỗi thứ hai xuất hiện ở bước sáu: mặt trên có hai góc đúng chỗ, và công thức đổi góc làm mãi không xong. Gặp trường hợp này, đừng làm công thức góc nữa.',
+        notes: ['Khi nào: Bước 6 có 2 góc đúng chỗ', 'Làm công thức đổi cạnh, rồi làm lại Bước 5 và 6', 'u = chỉ lớp trong bên trên'],
+        segs: [
+          { a: "r2 U2 r2 Uw2 r2 u2", cap: 'Làm công thức đổi cạnh ở vị trí nào cũng được: r hai, U hai, r hai, U w hai, r hai, u hai. Hai cạnh sẽ đổi chỗ cho nhau.', note: '2 góc đúng → công thức đổi cạnh' },
+          { a: "R U R' U R U2 R' U2 y R U R' U R U2 R' U", cap: 'Giờ làm lại bước năm để khớp các cạnh vàng.', note: 'Làm lại Bước 5' },
+          { a: "U R U' L' U R' U' L", n: 2, cap: 'Rồi làm lại bước sáu. Lần này các góc về đúng chỗ bình thường.', note: 'Làm lại Bước 6' },
+          { a: "R' D' R D", n: 2, cap: 'Cuối cùng là bước bảy: xoay góc vàng như ba nhân ba.', note: 'Bước 7 như 3x3' },
+          { a: 'U' }, { a: "R' D' R D", n: 2 }, { a: 'U2' }, { a: "R' D' R D", n: 2 }, { a: 'U' }, { a: "y'", note: 'Hoàn thành!' }] },
+      { badge: 'Bạn đã làm được!', title: 'Tóm tắt 4x4', step: 6, mask: 'all', summary: true,
+        cap: 'Chúc mừng! Bốn nhân bốn chỉ là ghép tâm, ghép cạnh, giải như ba nhân ba, và nhớ hai công thức sửa lỗi.', segs: [{ a: 'y', n: 4 }] },
+    ],
+    summary: [['Ghép tâm', "r U r'"], ['Ghép cạnh đôi', "Uw' R U' R' F R' F' R Uw"], ['Giải như 3x3', '7 bước'],
+      ['Lỗi lật cạnh (số cạnh vàng lẻ)', "r2 B2 U2 l U2 r' U2 r U2 F2 r F2 l' B2 r2"], ['Lỗi đổi cạnh (Bước 6 có 2 góc đúng)', "r2 U2 r2 Uw2 r2 u2"]],
+  },
+};
+
+
+// ================= Các cách giải thêm =================
+const SC2 = "R U' F2 R' U F' R2 U' F", SC2_SOL = "F' U R2 F U' R F2 U R'";
+const SUNE = "R U R' U R U2 R'", APERM = "R' F R' B2 R F' R' B2 R2";
+const TPERM = "R U R' U' R' F R2 U' R' U' R U R' F'", YPERM = "F R U' R' U' R U R' F' R U R' U' R' F R F'";
+const low = r => r.replace(/\S+/g, w => w.length > 1 && w === w.toUpperCase() && w !== w.toLowerCase() ? w.toLowerCase() : w);
+const CASE_RES = { 'Mặt vàng': 'Cả mặt trên thành màu vàng.', 'Hoán đổi': 'Hai tầng về đúng chỗ, khối hoàn thành.', 'Cạnh': 'Các cạnh về đúng chỗ, khối hoàn thành.' };
+function caseScene(badge, step, title, alg, cap, notes, mask) {
+  const kind = Object.keys(CASE_RES).find(k => title.startsWith(k));
+  const see = notes.find(n => !/^(Đèn pha =|Không có đèn pha =|Chỉ nhìn|Rw =)/.test(n)) || '';
+  return { badge, title, step, mask: mask || 'all', cap: 'Trường hợp ' + title.split(': ')[1] + '.', notes,
+    segs: [{ a: alg, t: 'Nhận ra trường hợp, cầm đúng hướng, làm công thức', see: see.replace(/^Nhận biết: /, ''), act: 'Cầm khối đúng như hình, rồi làm [[ALG]].', res: CASE_RES[kind] || 'Xong trường hợp này.' }] };
+}
+
+const M2_TANG = {
+  name: 'Rubik 2x2', method: 'Theo tầng',
+  steps: ['Mặt trắng + tầng 1', 'Mặt vàng', 'Kết thúc'],
+  scenes: [
+    { badge: 'Cách theo tầng', title: 'Rubik 2x2 theo tầng: 3 bước', step: 0, mask: 'all', setup: SC2,
+      cap: 'Cách theo tầng: làm mặt trắng và tầng một, rồi làm cả mặt vàng, cuối cùng đổi chỗ các góc. Chỉ cần ba công thức.',
+      notes: ['1. Mặt trắng + tầng 1', '2. Mặt vàng', '3. Kết thúc'],
+      segs: [{ a: SC2_SOL, fast: true, note: 'Xem kết quả trước nhé!' }] },
+    { badge: 'Bước 1/3', title: 'Mặt trắng + tầng 1', step: 1, mask: 'white2',
+      cap: 'Bước một giống cách cơ bản: làm mặt trắng ở dưới, và màu bên hông của tầng một phải khớp nhau. Đưa góc trắng tới trước bên phải tầng trên, rồi lặp R, U, R phẩy, U phẩy cho tới khi nó vào chỗ.',
+      notes: ['Màu bên hông phải TRÙNG với góc bên cạnh', 'Phải → 1 lần · Lên trên → 3 lần · Ra trước → 5 lần'],
+      segs: [{ a: 'U2', note: 'Đưa góc tới TRƯỚC-PHẢI, tầng trên' }, { a: "R U R' U'", n: 5, note: 'Lặp tới khi góc vào chỗ' }] },
+    { badge: 'Bước 2/3', title: 'Mặt vàng', step: 2, mask: 'yTop',
+      cap: 'Bước hai: làm cả mặt trên thành màu vàng, chỉ với một công thức: R, U, R phẩy, U, R, U hai, R phẩy.',
+      notes: ['Có 1 góc vàng hướng lên → đặt nó ở TRƯỚC-TRÁI', 'Không có, hoặc có 2 góc lên → xoay U cho góc trước-trái có màu vàng nhìn sang TRÁI', 'Làm công thức, lặp lại tới khi mặt trên vàng hết'],
+      segs: [
+        { a: 'U', cap: 'Ở đây chưa có góc nào hướng lên. Xoay mặt trên cho góc trước bên trái có màu vàng nhìn sang trái.', note: 'Góc trước-trái: vàng nhìn sang TRÁI' },
+        { a: SUNE, cap: 'Làm công thức.', note: 'Làm công thức' },
+        { a: "U'", cap: 'Giờ có đúng một góc vàng hướng lên. Đặt nó ở trước bên trái.', note: '1 góc lên → đặt ở TRƯỚC-TRÁI' },
+        { a: SUNE, cap: 'Làm công thức thêm lần nữa, và cả mặt trên đã vàng.', note: 'Mặt vàng ✓' }] },
+    { badge: 'Bước 3/3', title: 'Kết thúc: đổi chỗ góc', step: 3, mask: 'all',
+      cap: 'Bước cuối: đổi chỗ các góc tầng trên. Tìm "đèn pha": hai góc cạnh nhau có cùng màu ở một mặt bên. Công thức: R phẩy, F, R phẩy, B hai, R, F phẩy, R phẩy, B hai, R hai.',
+      notes: ['Có đèn pha (góc LIỀN KỀ bị đổi) → đặt đèn pha ở PHÍA SAU, làm 1 lần', 'Không có đèn pha (góc CHÉO bị đổi) → làm 1 lần ở đâu cũng được, rồi tìm đèn pha', 'Xong thì xoay U cho khớp'],
+      segs: [
+        { a: APERM, cap: 'Ở đây không có đèn pha nào: hai góc chéo nhau bị đổi chỗ. Cứ làm công thức một lần.', note: 'Không đèn pha → làm 1 lần' },
+        { a: 'U', cap: 'Giờ đã có đèn pha. Xoay mặt trên để đèn pha nằm ở phía sau.', note: 'Đèn pha ở PHÍA SAU' },
+        { a: APERM, cap: 'Làm công thức lần nữa.', note: 'Làm công thức' },
+        { a: "U'", cap: 'Xoay mặt trên cho khớp, và hoàn thành!', note: 'Hoàn thành!' }] },
+    { badge: 'Bạn đã làm được!', title: 'Tóm tắt cách theo tầng', step: 4, mask: 'all', summary: true,
+      cap: 'Chúc mừng! Cách theo tầng chỉ cần ba công thức, và nhanh hơn hẳn cách cơ bản.', segs: [{ a: 'y', n: 4 }] },
+  ],
+  summary: [['Mặt trắng + tầng 1', "R U R' U'"], ['Mặt vàng', SUNE], ['Kết thúc (đèn pha ở sau)', APERM]],
+};
+
+const OLL2 = [
+  ['Sune', SUNE, '1 góc vàng hướng lên ở TRƯỚC-TRÁI. Góc trước-phải: vàng nhìn ra TRƯỚC.'],
+  ['Antisune', "R U2 R' U' R U' R'", '1 góc vàng hướng lên ở SAU-PHẢI. Góc trước-trái: vàng nhìn ra TRƯỚC.'],
+  ['H', "R2 U2 R U2 R2", 'Không góc nào lên. 2 vàng nhìn ra TRƯỚC, 2 vàng nhìn ra SAU.'],
+  ['Pi', "F R U R' U' R U R' U' F'", 'Không góc nào lên. 2 vàng nhìn sang TRÁI.'],
+  ['U', "F R U R' U' F'", '2 góc lên ở bên PHẢI. 2 vàng còn lại nhìn sang TRÁI.'],
+  ['T', "R U R' U' R' F R F'", '2 góc lên ở bên PHẢI. Trước-trái nhìn ra TRƯỚC, sau-trái nhìn ra SAU.'],
+  ['L', "F R U' R' U' R U R' F'", '2 góc lên CHÉO nhau (trước-phải, sau-trái). Trước-trái nhìn ra TRƯỚC.'],
+];
+const PBL2 = [
+  ['Liền kề / Liền kề', "R2 U' B2 U2 R2 U' R2", 'Cả hai tầng có đèn pha. Đặt đèn pha tầng trên và tầng dưới cùng ở PHÍA TRƯỚC.'],
+  ['Chéo / Chéo', "R2 F2 R2", 'Cả hai tầng không có đèn pha (đổi chéo). Cầm thế nào cũng được.'],
+  ['Liền kề trên / Chéo dưới', "R U' R F2 R' U R'", 'Tầng trên có đèn pha: đặt ở PHÍA TRƯỚC. Tầng dưới đổi chéo.'],
+  ['Chéo trên / Liền kề dưới', "x2 R U' R F2 R' U R' x2", 'Tầng trên đổi chéo, tầng dưới có đèn pha ở PHÍA SAU. Lật khối (x2) rồi làm như trường hợp trên.'],
+  ['Chỉ tầng trên liền kề', TPERM, 'Tầng dưới đã đúng. Tầng trên có đèn pha: đặt ở bên TRÁI.'],
+  ['Chỉ tầng trên chéo', YPERM, 'Tầng dưới đã đúng. Tầng trên đổi chéo.'],
+  ['Chỉ tầng dưới liền kề', "x2 " + TPERM + " x2", 'Tầng trên đã đúng. Đèn pha tầng dưới ở bên TRÁI. Lật khối (x2), làm như tầng trên.'],
+  ['Chỉ tầng dưới chéo', "x2 " + YPERM + " x2", 'Tầng trên đã đúng, tầng dưới đổi chéo. Lật khối (x2), làm như tầng trên.'],
+];
+const M2_ORTEGA = {
+  name: 'Rubik 2x2', method: 'Ortega',
+  steps: ['Mặt trắng', 'Mặt vàng (7 trường hợp)', 'Hoán đổi 2 tầng'],
+  scenes: [
+    { badge: 'Cách Ortega', title: 'Rubik 2x2 nhanh: Ortega', step: 0, mask: 'all', setup: SC2,
+      cap: 'Ortega là cách người chơi nhanh hay dùng: chỉ ba bước, mỗi bước một công thức theo trường hợp. Phải nhớ nhiều công thức hơn, nhưng giải chỉ khoảng hai mươi đến ba mươi nước.',
+      notes: ['1. Mặt trắng (không cần khớp bên hông)', '2. Mặt vàng: 7 trường hợp', '3. Hoán đổi 2 tầng: góc liền kề hoặc chéo'],
+      segs: [{ a: SC2_SOL, fast: true, note: 'Xem kết quả trước nhé!' }] },
+    { badge: 'Bước 1/3', title: 'Mặt trắng', step: 1, mask: 'white2',
+      cap: 'Bước một: chỉ cần làm mặt trắng ở dưới, KHÔNG cần màu bên hông khớp nhau. Vì vậy bước này rất nhanh, thường chỉ vài nước tự do.',
+      notes: ['Chỉ cần mặt dưới trắng hết', 'Không cần khớp màu bên hông'], segs: [{ a: "U' R U R'", note: 'Đưa góc trắng xuống đáy' }] },
+    ...OLL2.map(([n, a, r]) => caseScene('Bước 2/3', 2, 'Mặt vàng: ' + n, a,
+      'Trường hợp ' + n + '. ' + low(r), ['Nhận biết: ' + r, 'Chỉ nhìn màu VÀNG của 4 góc trên'], 'yTop')),
+    ...PBL2.map(([n, a, r]) => caseScene('Bước 3/3', 3, 'Hoán đổi: ' + n, a,
+      'Trường hợp ' + n + '. ' + low(r), ['Đèn pha = 2 góc cạnh nhau cùng màu ở một mặt bên = đổi LIỀN KỀ', 'Không có đèn pha = đổi CHÉO', r])),
+    { badge: 'Bạn đã làm được!', title: 'Tóm tắt Ortega', step: 4, mask: 'all', summary: true,
+      cap: 'Chúc mừng! Học dần từng trường hợp, mỗi ngày vài cái. Khi nhớ hết, bạn sẽ giải 2x2 chỉ trong vài giây.', segs: [{ a: 'y', n: 4 }] },
+  ],
+  summary: OLL2.map(([n, a]) => ['Mặt vàng ' + n, a]).concat(PBL2.map(([n, a]) => [n, a])),
+};
+
+const OLL3 = [
+  ['Sune', SUNE, '1 góc vàng hướng lên ở TRƯỚC-TRÁI. Góc trước-phải: vàng nhìn ra TRƯỚC.'],
+  ['Antisune', "R U2 R' U' R U' R'", '1 góc vàng hướng lên ở SAU-PHẢI. Góc trước-trái: vàng nhìn ra TRƯỚC.'],
+  ['H', "F R U R' U' R U R' U' R U R' U' F'", 'Không góc nào lên. 2 vàng nhìn ra TRƯỚC, 2 vàng nhìn ra SAU.'],
+  ['Pi', "R U2 R2 U' R2 U' R2 U2 R", 'Không góc nào lên. 2 vàng nhìn sang TRÁI.'],
+  ['U', "R2 D R' U2 R D' R' U2 R'", '2 góc lên ở PHÍA SAU. 2 vàng phía trước nhìn ra TRƯỚC.'],
+  ['T', "Rw U R' U' Rw' F R F'", '2 góc lên ở bên PHẢI. Trước-trái nhìn ra TRƯỚC, sau-trái nhìn ra SAU.'],
+  ['L', "F' Rw U R' U' Rw' F R", '2 góc lên CHÉO nhau (trước-trái, sau-phải). Trước-phải nhìn ra TRƯỚC.'],
+];
+const PLLE = [
+  ['Ua', "R U' R U R U R U' R' U' R2", 'Có 1 cạnh đúng: đặt nó ở PHÍA SAU. Cạnh phía trước mang màu tâm PHẢI.'],
+  ['Ub', "R2 U R U R' U' R' U' R' U R'", 'Có 1 cạnh đúng: đặt nó ở PHÍA SAU. Cạnh phía trước mang màu tâm TRÁI.'],
+  ['H', "R2 U2 R U2 R2 U2 R2 U2 R U2 R2", 'Không cạnh nào đúng. Các cạnh đổi với cạnh ĐỐI DIỆN.'],
+  ['Z', "R' U' R U' R U R U' R' U R U R2 U' R' U2", 'Không cạnh nào đúng. Các cạnh đổi với cạnh KỀ BÊN: cạnh trước mang màu tâm TRÁI.'],
+];
+const M3_CFOP = {
+  name: 'Rubik 3x3', method: 'CFOP rút gọn',
+  steps: ['Hai tầng đầu', 'Cạnh vàng', 'Mặt vàng', 'Góc tầng trên', 'Cạnh tầng trên'],
+  scenes: [
+    { badge: 'Cách nhanh hơn', title: 'CFOP rút gọn: tầng cuối 4 bước', step: 0, mask: 'all',
+      setup: "R U2 F' L D2 B R' U F2 L' D B2 U'",
+      cap: 'Đây là bước đầu tiên để giải nhanh. Hai tầng đầu làm như cách cơ bản, còn tầng cuối dùng bốn bước với các công thức theo trường hợp, ngắn hơn nhiều.',
+      notes: ['Cần nhớ khoảng 15 công thức', 'Tầng cuối chỉ khoảng 40–50 nước'],
+      segs: [{ a: "U B2 D' L F2 U' R B' D2 L' F U2 R'", fast: true, note: 'Xem kết quả trước nhé!' }] },
+    { badge: 'Bước 1/5', title: 'Hai tầng đầu', step: 1, mask: 'f2l', setup: "F' U' F U R U R' U' U",
+      cap: 'Bước một: làm dấu cộng trắng, bốn góc trắng và tầng giữa, giống hệt bước một đến ba của cách cơ bản. Khi đã quen, bạn có thể học F2L để ghép góc và cạnh cùng lúc.',
+      notes: ['Giống bước 1–3 của cách cơ bản', 'Nâng cao sau này: F2L'], segs: [] },
+    { badge: 'Bước 2/5', title: 'Cạnh vàng: gạch ngang', step: 2, mask: 'yTop',
+      cap: 'Bước hai: dấu cộng vàng. Gạch ngang thì giữ nằm ngang và làm: F, R, U, R phẩy, U phẩy, F phẩy.',
+      notes: ['GẠCH NGANG nằm ngang → F R U R\' U\' F\''], segs: [{ a: "F R U R' U' F'", note: 'Dấu cộng vàng ✓' }] },
+    { badge: 'Bước 2/5', title: 'Cạnh vàng: chữ L', step: 2, mask: 'yTop',
+      cap: 'Chữ L thì đặt ở sau bên trái, chín giờ và mười hai giờ, rồi làm: F, U, R, U phẩy, R phẩy, F phẩy. Chỉ một lần là xong.',
+      notes: ['CHỮ L ở 9h–12h → F U R U\' R\' F\''], segs: [{ a: "F U R U' R' F'", note: 'Dấu cộng vàng ✓' }] },
+    { badge: 'Bước 2/5', title: 'Cạnh vàng: một chấm', step: 2, mask: 'yTop',
+      cap: 'Một chấm thì làm công thức gạch ngang một lần, sẽ ra chữ L.',
+      notes: ['CHẤM → làm công thức gạch ngang → ra chữ L'],
+      segs: [
+        { a: "F R U R' U' F'", note: 'Chấm → chữ L' },
+        { a: 'U2', cap: 'Đặt chữ L ở sau bên trái.', note: 'Chữ L ở 9h–12h' },
+        { a: "F U R U' R' F'", cap: 'Rồi làm công thức chữ L.', note: 'Dấu cộng vàng ✓' }] },
+    ...OLL3.map(([n, a, r]) => caseScene('Bước 3/5', 3, 'Mặt vàng: ' + n, a,
+      'Trường hợp ' + n + '. ' + low(r), ['Nhận biết: ' + r, 'Chỉ nhìn màu VÀNG của 4 góc trên', 'Rw = 2 lớp phải'], 'yTop')),
+    { badge: 'Bước 4/5', title: 'Góc: đổi liền kề', step: 4, mask: 'all',
+      cap: 'Bước bốn: đổi chỗ các góc. Nếu có đèn pha, tức hai góc liền kề bị đổi, đặt đèn pha ở bên trái và làm T-perm.',
+      notes: ['Có ĐÈN PHA → đặt ở bên TRÁI → T-perm', 'Xong xoay U cho góc khớp tâm'],
+      segs: [{ a: TPERM, note: 'Góc đúng chỗ ✓' }] },
+    { badge: 'Bước 4/5', title: 'Góc: đổi chéo', step: 4, mask: 'all',
+      cap: 'Nếu không có đèn pha nào, tức hai góc chéo bị đổi, làm Y-perm ở vị trí nào cũng được.',
+      notes: ['Không có đèn pha (CHÉO) → Y-perm'], segs: [{ a: YPERM, note: 'Góc đúng chỗ ✓' }] },
+    ...PLLE.map(([n, a, r]) => caseScene('Bước 5/5', 5, 'Cạnh: ' + n, a,
+      'Bước năm: đổi chỗ các cạnh. Trường hợp ' + n + '. ' + low(r), ['Nhận biết: ' + r], 'all')),
+    { badge: 'Bạn đã làm được!', title: 'Tóm tắt CFOP rút gọn', step: 6, mask: 'all', summary: true,
+      cap: 'Chúc mừng! Học dần từng công thức. Khi đã quen, bạn có thể học thêm F2L, OLL và PLL đầy đủ để giải dưới ba mươi giây.', segs: [{ a: 'y', n: 4 }] },
+  ],
+  summary: [['Hai tầng đầu', 'như cách cơ bản'], ['Gạch ngang', "F R U R' U' F'"], ['Chữ L', "F U R U' R' F'"]]
+    .concat(OLL3.map(([n, a]) => ['Mặt vàng ' + n, a]), [['Góc liền kề (T)', TPERM], ['Góc chéo (Y)', YPERM]], PLLE.map(([n, a]) => ['Cạnh ' + n, a])),
+};
+
+const SC4 = "Rw U2 R' F u2 L B2 r' U Fw2 D' R2 F' U2", SC4_SOL = "U2 F R2 D Fw2 U' r B2 L' u2 F' R U2 Rw'";
+const M4_YAU = {
+  name: 'Rubik 4x4', method: 'Yau',
+  steps: ['2 tâm đối diện', '3 cạnh dấu cộng', '4 tâm còn lại', 'Cạnh cuối dấu cộng', 'Ghép 8 cạnh', 'Giải như 3x3'],
+  scenes: [
+    { badge: 'Cách Yau', title: 'Rubik 4x4 nhanh: Yau', step: 0, mask: 'all', setup: SC4,
+      cap: 'Yau là cách người chơi nhanh hay dùng cho bốn nhân bốn. Thay vì ghép hết tâm rồi mới ghép cạnh, ta làm dấu cộng trắng sớm, nên bước ghép cạnh nhanh và dễ nhìn hơn.',
+      notes: ['Dùng lại 2 công thức sửa lỗi của cách cơ bản'], segs: [{ a: SC4_SOL, fast: true, note: 'Xem kết quả trước nhé!' }] },
+    { badge: 'Bước 1/6', title: 'Hai tâm đối diện', step: 1, mask: 'wyCtr',
+      cap: 'Bước một: ghép tâm trắng và tâm vàng đối diện nhau. Đặt mảnh cần ghép phía trên cột trống, rồi dùng r, U, r phẩy để thả nó vào.',
+      notes: ['Chỉ để ý tâm TRẮNG và tâm VÀNG', 'Đặt trắng ở DƯỚI, vàng ở TRÊN'], segs: [{ a: "r U r'", note: 'Thả mảnh tâm vào' }, { a: "r U2 r'", note: 'Tiếp tục với cặp còn lại' }] },
+    { badge: 'Bước 2/6', title: 'Ba cạnh của dấu cộng', step: 2, mask: 'yauCross',
+      cap: 'Bước hai: ghép ba cạnh đôi có màu trắng, rồi đưa từng cạnh xuống mặt dưới để làm dấu cộng. Chừa lại một chỗ ở bên trái để còn xoay các lớp bên trong ở bước sau.',
+      notes: ['Ghép 2 nửa cạnh trắng trước (tự do)', 'Đưa cạnh đã ghép xuống đáy', 'Chừa 1 chỗ trống ở bên TRÁI'],
+      segs: [{ a: 'F2' }, { a: 'R2' }, { a: 'B2' }] },
+    { badge: 'Bước 3/6', title: 'Bốn tâm còn lại', step: 3, mask: 'yauCtr',
+      cap: 'Bước ba: ghép bốn tâm còn lại, đúng thứ tự màu xanh lá, cam, xanh dương, đỏ. Chỉ dùng U và các lớp bên trong r, l để không phá dấu cộng ở dưới.',
+      notes: ['Thứ tự: xanh lá → cam → xanh dương → đỏ', 'Dùng r, l, U để không phá 3 cạnh dưới'], segs: [{ a: "r U r'", note: 'Thả mảnh tâm vào' }, { a: 'y', n: 2 }] },
+    { badge: 'Bước 4/6', title: 'Cạnh cuối của dấu cộng', step: 4, mask: 'yauCross',
+      cap: 'Bước bốn: ghép cạnh trắng cuối cùng và đặt vào chỗ trống bên trái. Giờ mặt dưới đã có dấu cộng trắng hoàn chỉnh.',
+      notes: ['Dấu cộng trắng 4x4 ✓'], segs: [{ a: 'L2', note: 'Đưa cạnh cuối vào dấu cộng' }] },
+    { badge: 'Bước 5/6', title: 'Ghép 8 cạnh còn lại', step: 5, mask: 'noCor',
+      cap: 'Bước năm: ghép tám cạnh còn lại bằng cách ba, hai, ba. Đặt hai nửa cạnh ở trước trái và trước phải, xoay U w phẩy để ghép, cất cạnh đã ghép bằng R, U phẩy, R phẩy, F, R phẩy, F phẩy, R, rồi xoay U w trả tâm về. Dấu cộng ở dưới không bị phá.',
+      notes: ['Hai nửa: TRƯỚC-TRÁI và TRƯỚC-PHẢI', 'Uw\' → ghép · công thức cất · Uw → trả tâm'],
+      segs: [
+        { a: "Uw'", note: 'Hai nửa ghép lại!' },
+        { a: "R U' R' F R' F' R", note: 'Cất cạnh đã ghép lên trên' },
+        { a: 'Uw', note: 'Trả tâm về' }] },
+    { badge: 'Bước 6/6', title: 'Giải như 3x3', step: 6, mask: 'all', setup: "R U F' L D2 B' U2 R2 F D'",
+      cap: 'Bước sáu: dấu cộng đã có sẵn, nên chỉ cần làm tiếp bốn góc trắng, tầng giữa và tầng trên như ba nhân ba. Nhớ hai lỗi chỉ có ở bốn nhân bốn: số cạnh vàng hướng lên là số lẻ, và bước sáu có hai góc đúng chỗ. Xem bài cách cơ bản để biết công thức sửa.',
+      notes: ['Dấu cộng có sẵn → làm tiếp từ bước 2 của 3x3', 'Cạnh vàng lên số LẺ → công thức lật cạnh', 'Bước 6 có 2 góc đúng → công thức đổi cạnh'],
+      segs: [{ a: "D F' R2 U2 B D2 L' F U' R'", fast: true }] },
+    { badge: 'Bạn đã làm được!', title: 'Tóm tắt Yau', step: 7, mask: 'all', summary: true,
+      cap: 'Chúc mừng! Yau giúp bạn giải bốn nhân bốn nhanh hơn, vì dấu cộng đã xong sớm.', segs: [{ a: 'y', n: 4 }] },
+  ],
+  summary: [['2 tâm đối diện', "r U r'"], ['3 cạnh dấu cộng', 'ghép rồi đưa xuống đáy'], ['4 tâm còn lại', "r U r' (không phá dấu cộng)"], ['Cạnh cuối dấu cộng', 'đặt vào chỗ trống'], ['Ghép 8 cạnh (3-2-3)', "Uw' R U' R' F R' F' R Uw"], ['Lỗi lật cạnh', "r2 B2 U2 l U2 r' U2 r U2 F2 r F2 l' B2 r2"], ['Lỗi đổi cạnh', "r2 U2 r2 Uw2 r2 u2"]],
+};
+
+LESSONS[2].method = 'Cơ bản'; LESSONS[3].method = 'Cơ bản'; LESSONS[4].method = 'Cơ bản';
+const METHODS = { 2: [LESSONS[2], M2_TANG, M2_ORTEGA], 3: [LESSONS[3], M3_CFOP], 4: [LESSONS[4], M4_YAU] };
+if (typeof module !== 'undefined') module.exports = { LESSONS, MASKS, METHODS };
+
+if (typeof METHODS === "undefined" && typeof global !== "undefined") { global.METHODS = require("./lessons.js").METHODS; }
+// Nội dung từng bước nhỏ: [tiêu đề, Nhìn thấy, Làm, Kết quả]. Khoá: "N/cách/cảnh".
+// [[ALG]] sẽ được thay bằng công thức của bước nhỏ đó.
+const PREVIEW = [['Xem trước kết quả', 'Khối đang bị xáo trộn.', 'Chỉ cần xem: app giải nhanh để bạn thấy đích đến.', 'Mỗi mặt một màu.']];
+const SPIN = [['Xem lại khối đã giải', 'Khối đã hoàn thành.', 'Xem khối xoay một vòng, rồi ôn lại bảng công thức bên dưới.', 'Bạn đã học xong cách này!']];
+const FLIP = [
+  ['Lật khối lên xem mặt dưới', 'Mặt trắng đang ở dưới đáy, khó nhìn.', 'Lật cả khối (x2) để mặt trắng lên trên.', 'Thấy mặt trắng đủ ô, màu bên hông tầng trắng khớp nhau.'],
+  ['Lật khối về như cũ', 'Đã kiểm tra xong.', 'Lật lại (x2) để mặt trắng về dưới đáy.', 'Sẵn sàng làm bước tiếp theo.']];
+const CORNER_U2 = [
+  ['Đưa góc trắng tới trước-phải', 'Một góc có màu trắng đang ở tầng trên, chưa nằm trên chỗ của nó.', 'Xoay mặt trên 2 lần (U2) để góc nằm ở trước-phải, ngay trên chỗ trống.', 'Góc trắng đứng ngay trên chỗ của nó.'],
+  ['Lặp R U R\' U\' tới khi góc vào chỗ', 'Màu trắng của góc đang nhìn ra phía trước.', 'Làm [[ALG]], lặp lại 5 lần. Ô "Lần" đếm giúp bạn.', 'Góc vào đúng chỗ ở dưới, màu trắng hướng xuống.']];
+const TX = {
+  '2/0/0': PREVIEW,
+  '2/0/1': [['Xoay cả khối xem 4 mặt bên', 'Khối 2x2 chỉ có 8 góc, mỗi góc 3 màu, không có tâm.', 'Xoay cả khối sang trái (y) 4 lần để xem hết các mặt bên.', 'Khối quay về vị trí ban đầu.']],
+  '2/0/2': [['Thử các nước R, U, L, D', 'Mũi tên hồng trên khối chỉ chiều xoay của từng nước.', 'Xem lần lượt R, R\', U, U\', L, L\', D, D\'. Mỗi cặp xoay đi rồi xoay về.', 'Khối trở lại như cũ.']],
+  '2/0/4': CORNER_U2,
+  '2/0/5': [
+    ['Đưa góc tiếp theo tới trước-phải', 'Góc trắng tiếp theo đang ở tầng trên.', 'Xoay U\' để đưa nó tới trước-phải, ngay trên chỗ trống.', 'Góc nằm trên chỗ của nó, màu trắng hướng lên trên.'],
+    ['Trắng hướng lên → lặp 3 lần', 'Màu trắng của góc hướng lên trên.', 'Làm [[ALG]] 3 lần.', 'Góc vào chỗ. Mặt trắng hoàn chỉnh.']],
+  '2/0/6': FLIP,
+  '2/0/7': [
+    ['Thấy 2 góc đúng → xoay U tìm vị trí khác', 'Mặt trên có 2 góc đúng chỗ (bên trái). Đây là bẫy: làm công thức sẽ lặp mãi không xong.', 'Đừng làm công thức. Xoay mặt trên (U) sang vị trí khác.', 'Giờ chỉ còn đúng 1 góc đúng chỗ, ở trước-phải.'],
+    ['Có 1 góc đúng ở trước-phải → làm công thức', 'Góc đúng chỗ nằm ở trước-phải.', 'Làm [[ALG]].', '3 góc kia đổi chỗ vòng quanh, cả 4 góc đã đúng chỗ.']],
+  '2/0/8': [['Làm công thức tới khi đủ 4 góc', 'Chỉ có góc trước-phải đúng chỗ, 3 góc kia sai.', 'Giữ nguyên, không xoay gì, làm [[ALG]]. Chưa xong thì làm thêm 1 lần.', 'Sau 2 lần, cả 4 góc đúng chỗ.']],
+  '2/0/9': [
+    ['Lặp tới khi góc trước-phải có vàng hướng lên', 'Góc trước-phải: màu vàng chưa hướng lên.', 'Lặp [[ALG]] 2 lần.', 'Màu vàng hướng lên. Tầng dưới trông như bị phá: hoàn toàn bình thường.'],
+    ['Chỉ xoay U sang góc tiếp theo', 'Còn một góc chưa có vàng hướng lên.', 'Chỉ xoay mặt trên (U) để đưa nó tới trước-phải. Không xoay cả khối.', 'Góc cần xoay đã ở trước-phải.'],
+    ['Lặp tới khi vàng hướng lên', 'Màu vàng của góc này chưa hướng lên.', 'Lặp [[ALG]] 4 lần.', 'Màu vàng hướng lên, tầng dưới tự lành lại.'],
+    ['Xoay U cho khớp', 'Mặt trên vàng hết nhưng lệch so với tầng dưới.', 'Xoay U\' cho màu bên hông khớp nhau.', 'Hoàn thành!']],
+  '2/0/10': SPIN,
+  '2/1/0': PREVIEW,
+  '2/1/1': CORNER_U2,
+  '2/1/2': [
+    ['Đặt góc trước-trái có vàng nhìn sang trái', 'Chưa có góc nào có màu vàng hướng lên.', 'Xoay U cho góc trước-trái có màu vàng nhìn sang TRÁI.', 'Đúng vị trí để làm công thức.'],
+    ['Làm công thức mặt vàng', 'Góc trước-trái có màu vàng nhìn sang trái.', 'Làm [[ALG]].', 'Mặt trên có 1 góc vàng hướng lên.'],
+    ['Đặt góc vàng hướng lên ở trước-trái', 'Có đúng 1 góc vàng hướng lên.', 'Xoay U\' để góc đó nằm ở trước-trái.', 'Sẵn sàng làm công thức lần nữa.'],
+    ['Làm công thức lần nữa', 'Góc vàng hướng lên nằm ở trước-trái.', 'Làm [[ALG]].', 'Cả mặt trên thành màu vàng.']],
+  '2/1/3': [
+    ['Không có đèn pha → làm công thức 1 lần', 'Không có đèn pha nào: 2 góc CHÉO nhau bị đổi chỗ.', 'Làm [[ALG]] ở vị trí nào cũng được.', 'Xuất hiện một cặp đèn pha.'],
+    ['Đặt đèn pha ở phía sau', 'Có một cặp đèn pha: 2 góc cạnh nhau cùng màu ở một mặt bên.', 'Xoay U để đèn pha nằm ở mặt sau.', 'Đèn pha ở phía sau.'],
+    ['Làm công thức đổi góc', 'Đèn pha ở phía sau.', 'Làm [[ALG]].', 'Các góc tầng trên đã đúng thứ tự, chỉ còn lệch.'],
+    ['Xoay U cho khớp', 'Tầng trên lệch so với tầng dưới.', 'Xoay U\' cho màu bên hông khớp nhau.', 'Hoàn thành!']],
+  '2/1/4': SPIN,
+  '2/2/0': PREVIEW,
+  '2/2/1': [['Đưa góc trắng xuống đáy', 'Một góc trắng đang ở tầng trên.', 'Làm [[ALG]].', 'Mặt dưới trắng hết. Ở cách này không cần khớp màu bên hông.']],
+  '2/2/17': SPIN,
+  '3/0/0': PREVIEW,
+  '3/0/2': [['Xoay vài nước, nhìn các tâm', 'Chỉ các tâm có màu, các mảnh khác để xám.', 'Xem khối xoay [[ALG]].', 'Các tâm vẫn đứng yên ở giữa mỗi mặt.']],
+  '3/0/5': [
+    ['Xoay cả khối xem các mặt bên', 'Mặt trên vàng, mặt trước xanh lá.', 'Xoay cả khối sang trái (y) 4 lần.', 'Mặt trước lần lượt là: xanh lá, cam, xanh dương, đỏ.'],
+    ['Lật khối xem mặt dưới', 'Mặt dưới đang bị che.', 'Lật cả khối (x2), rồi lật lại (x2).', 'Mặt dưới màu trắng, đối diện mặt vàng.']],
+  '3/0/6': [['Xem R rồi R\'', 'Mũi tên hồng chỉ chiều xoay.', 'R: mặt phải xoay LÊN. R\': mặt phải xoay XUỐNG.', 'Khối về như cũ.']],
+  '3/0/7': [['Xem U rồi U\'', 'Mũi tên hồng chỉ chiều xoay.', 'U: mặt trên gạt sang TRÁI. U\': gạt sang PHẢI.', 'Khối về như cũ.']],
+  '3/0/8': [['Xem F rồi F\'', 'Mũi tên hồng chỉ chiều xoay.', 'F: mặt trước xoay THUẬN chiều kim đồng hồ. F\': ngược lại.', 'Khối về như cũ.']],
+  '3/0/9': [['Xem L, D và R2', 'Mũi tên hồng chỉ chiều xoay.', 'L: mặt trái kéo XUỐNG. D: mặt dưới gạt sang PHẢI. R2: mặt phải xoay 2 lần.', 'Khối về như cũ.']],
+  '3/0/10': [['Ôn lại R và y', 'Nhìn thẳng vào mặt đang xoay.', 'Không phẩy = thuận chiều kim đồng hồ, có phẩy = ngược lại. y = xoay CẢ KHỐI sang trái.', 'Khối về như cũ.']],
+  '3/0/12': [['Đưa cánh hoa cuối lên bằng R', 'Cạnh trắng cuối cùng đang ở tầng giữa (trước-phải), mặt trắng nhìn ra phía trước. Ô phía trên nó đang trống.', 'Xoay R.', 'Đủ 4 cạnh trắng quanh tâm vàng: bông hoa.']],
+  '3/0/13': [
+    ['Xoay U cho cánh hoa trùng màu tâm', 'Đã có bông hoa, nhưng màu còn lại của các cánh chưa trùng tâm bên dưới.', 'Xoay U\'.', 'Màu các cánh trùng với tâm bên dưới.'],
+    ['Xoay mặt trước 2 lần', 'Cánh hoa phía trước đã trùng màu tâm xanh lá.', 'Xoay F2.', 'Cạnh trắng-xanh lá chạy xuống đáy, đúng chỗ.'],
+    ['Làm tương tự 3 cánh còn lại', '3 cánh còn lại cũng đã trùng màu tâm. (Khi tự làm, thường phải xoay U riêng cho từng cánh.)', 'Xoay R2, B2, L2.', 'Dấu cộng trắng ở đáy.']],
+  '3/0/14': FLIP,
+  '3/0/16': [
+    ['Đưa góc trắng tới trước-phải', 'Một góc trắng ở tầng trên, chưa nằm trên chỗ của nó.', 'Xoay U2.', 'Góc ở trước-phải, ngay trên chỗ của nó. Màu trắng nhìn sang PHẢI.'],
+    ['Trắng nhìn sang phải → làm 1 lần', 'Màu trắng của góc nhìn sang phải.', 'Làm [[ALG]] 1 lần.', 'Góc vào đúng chỗ.']],
+  '3/0/17': [['Trắng nhìn ra trước → làm 5 lần', 'Góc ở trước-phải tầng trên, màu trắng nhìn ra phía TRƯỚC.', 'Làm [[ALG]] 5 lần.', 'Góc vào đúng chỗ.']],
+  '3/0/18': [
+    ['Đưa góc tới trước-phải', 'Góc trắng tiếp theo ở tầng trên.', 'Xoay U\'.', 'Góc ở trước-phải, màu trắng hướng LÊN trên.'],
+    ['Trắng hướng lên → làm 3 lần', 'Màu trắng của góc hướng lên.', 'Làm [[ALG]] 3 lần.', 'Góc vào đúng chỗ.']],
+  '3/0/19': FLIP,
+  '3/0/21': [
+    ['Xoay U tạo chữ T ngược', 'Một cạnh không có màu vàng ở tầng trên, màu phía trước chưa khớp tâm.', 'Xoay U\'.', 'Màu trước khớp tâm xanh lá (chữ T ngược). Màu trên của cạnh là màu cam, trùng tâm bên PHẢI.'],
+    ['Màu trên trùng tâm phải → công thức sang phải', 'Chữ T ngược, màu trên của cạnh trùng tâm bên phải.', 'Làm [[ALG]].', 'Cạnh vào tầng giữa, bên phải.']],
+  '3/0/22': [
+    ['Xoay U tạo chữ T ngược', 'Cạnh tiếp theo ở tầng trên.', 'Xoay U.', 'Màu trước khớp tâm. Màu trên của cạnh là màu đỏ, trùng tâm bên TRÁI.'],
+    ['Màu trên trùng tâm trái → công thức sang trái', 'Chữ T ngược, màu trên trùng tâm bên trái.', 'Làm [[ALG]].', 'Cạnh vào tầng giữa, bên trái.']],
+  '3/0/23': [
+    ['Xoay khối ra sau', 'Hai cạnh tầng giữa phía sau cũng làm như vậy.', 'Xoay cả khối nửa vòng (y2) để mặt sau ra phía trước.', 'Làm tiếp 2 cạnh đó như vừa học.'],
+    ['Xoay khối về như cũ', 'Đủ 4 cạnh tầng giữa.', 'Xoay lại (y2).', 'Tầng 1 và tầng 2 hoàn thành.']],
+  '3/0/24': [
+    ['Chấm → làm công thức 1 lần', 'Chỉ có tâm vàng hướng lên (một chấm), không cạnh vàng nào hướng lên.', 'Làm [[ALG]].', 'Ra hình chữ L.'],
+    ['Đặt chữ L ở 9 giờ và 12 giờ', 'Chữ L đang ở trước-phải.', 'Xoay U2.', 'Chữ L ở sau-trái, như kim đồng hồ chỉ 9 giờ và 12 giờ.'],
+    ['Chữ L → làm công thức', 'Chữ L ở sau-trái.', 'Làm [[ALG]].', 'Ra gạch ngang (nằm ngang).'],
+    ['Gạch ngang → làm công thức', 'Gạch ngang nằm ngang.', 'Làm [[ALG]].', 'Dấu cộng vàng hoàn chỉnh.']],
+  '3/0/25': [
+    ['Xoay U tới khi 2 cạnh khớp màu', 'Chưa có 2 cạnh vàng khớp màu với tâm bên dưới.', 'Xoay U.', '2 cạnh khớp màu: ở phía SAU và bên PHẢI.'],
+    ['2 cạnh khớp ở sau + phải → làm công thức', 'Hai cạnh khớp nằm ở sau và phải.', 'Làm [[ALG]].', 'Các cạnh đổi chỗ, còn lệch một nấc.'],
+    ['Xoay U', 'Mặt trên lệch một nấc.', 'Xoay U.', 'Cả 4 cạnh khớp màu tâm.']],
+  '3/0/26': [['Góc đúng ở trước-phải → làm công thức', 'Chỉ góc trước-phải đúng chỗ (3 màu trùng 3 tâm), chưa cần đúng hướng.', 'Làm [[ALG]]. Chưa xong thì làm thêm 1 lần.', 'Cả 4 góc đúng chỗ.']],
+  '3/0/27': [
+    ['Không có góc nào đúng → làm 1 lần', 'Không góc nào đúng chỗ.', 'Làm [[ALG]] ở vị trí nào cũng được.', 'Có 1 góc đúng chỗ.'],
+    ['Xoay cả khối cho góc đúng ra trước-phải', 'Góc đúng chỗ đang ở vị trí khác.', 'Xoay cả khối (y).', 'Góc đúng ở trước-phải.'],
+    ['Làm công thức', 'Góc đúng ở trước-phải.', 'Làm [[ALG]].', 'Cả 4 góc đúng chỗ.'],
+    ['Cầm khối về như lúc đầu', 'Khối đang bị xoay lệch so với lúc đầu.', 'Xoay cả khối (y\').', 'Mặt xanh lá lại ở phía trước.']],
+  '3/0/28': [
+    ['Lặp tới khi góc trước-phải có vàng hướng lên', 'Góc trước-phải: màu vàng chưa hướng lên.', 'Lặp [[ALG]] 4 lần.', 'Vàng hướng lên. Tầng dưới trông như bị phá: bình thường!'],
+    ['Chỉ xoay U sang góc tiếp theo', 'Còn một góc chưa có vàng hướng lên.', 'Chỉ xoay mặt trên (U). Tuyệt đối không xoay cả khối.', 'Góc cần xoay đã ở trước-phải.'],
+    ['Lặp tới khi vàng hướng lên', 'Màu vàng của góc này chưa hướng lên.', 'Lặp [[ALG]] 2 lần.', 'Màu vàng hướng lên.'],
+    ['Xoay U cho khớp', 'Mọi góc vàng đã hướng lên, tầng dưới tự lành lại.', 'Xoay U\' cho mặt trên khớp.', 'Hoàn thành!']],
+  '3/0/29': SPIN,
+  '3/1/0': PREVIEW,
+  '3/1/2': [['Gạch ngang → làm công thức', 'Gạch ngang vàng nằm ngang (trái-phải).', 'Làm [[ALG]].', 'Dấu cộng vàng hoàn chỉnh.']],
+  '3/1/3': [['Chữ L ở 9h–12h → làm công thức', 'Chữ L vàng nằm ở sau-trái.', 'Làm [[ALG]].', 'Dấu cộng vàng hoàn chỉnh.']],
+  '3/1/4': [
+    ['Chấm → làm công thức gạch ngang', 'Không cạnh vàng nào hướng lên (một chấm).', 'Làm [[ALG]].', 'Ra hình chữ L ở trước-phải.'],
+    ['Đặt chữ L ở sau-trái', 'Chữ L ở trước-phải.', 'Xoay U2.', 'Chữ L ở sau-trái (9 giờ và 12 giờ).'],
+    ['Làm công thức chữ L', 'Chữ L ở sau-trái.', 'Làm [[ALG]].', 'Dấu cộng vàng hoàn chỉnh.']],
+  '3/1/12': [['Đèn pha bên trái → T-perm', 'Có đèn pha: 2 góc cạnh nhau cùng màu ở một mặt bên (góc LIỀN KỀ bị đổi). Đèn pha ở bên TRÁI.', 'Làm [[ALG]].', 'Các góc về đúng chỗ. Cạnh có thể còn sai: làm tiếp bước 5.']],
+  '3/1/13': [['Không có đèn pha → Y-perm', 'Không có đèn pha nào (góc CHÉO bị đổi).', 'Làm [[ALG]] ở vị trí nào cũng được.', 'Các góc về đúng chỗ. Cạnh có thể còn sai: làm tiếp bước 5.']],
+  '3/1/18': SPIN,
+  '4/0/0': PREVIEW,
+  '4/0/3': [['Thử Rw, r và Uw', 'Rw: 2 lớp phải. r: chỉ lớp trong bên phải. Uw: 2 lớp trên.', 'Xem từng nước xoay đi rồi xoay về.', 'Khối về như cũ.']],
+  '4/0/5': [
+    ['Thả mảnh tâm bằng r U r\'', 'Mảnh tâm cần ghép nằm ở mặt trên.', 'Làm [[ALG]]: lớp trong lên, xoay mặt trên, lớp trong xuống.', 'Các mảnh tâm chuyển giữa mặt trên và mặt trước.'],
+    ['Tiếp tục với cặp còn lại', 'Còn các mảnh tâm chưa về đúng mặt.', 'Làm [[ALG]].', 'Mỗi mặt có đủ 4 mảnh tâm cùng màu.']],
+  '4/0/6': [['Kiểm tra thứ tự màu quanh khối', 'Đã ghép xong 6 tâm.', 'Xoay cả khối (y) 4 lần, nhìn mặt trước.', 'Thứ tự đúng: xanh lá → cam → xanh dương → đỏ.']],
+  '4/0/7': [
+    ['Ghép hai nửa cạnh bằng Uw\'', 'Hai nửa của cùng một cạnh: một ở trước-trái (lớp trên), một ở trước-phải (lớp dưới).', 'Xoay Uw\'.', 'Hai nửa ghép lại ở trước-phải.'],
+    ['Cất cạnh đã ghép lên trên', 'Cạnh vừa ghép đang ở trước-phải.', 'Làm [[ALG]].', 'Cạnh đã ghép lên tầng trên, cạnh chưa ghép thế vào chỗ.'],
+    ['Trả tâm về bằng Uw', 'Các tâm đang bị lệch do Uw\'.', 'Xoay Uw.', 'Các tâm về chỗ cũ.']],
+  '4/0/8': [['Giải như 3x3 (xem nhanh)', 'Tâm và cạnh đã ghép xong: khối giống một khối 3x3 lớn.', 'Giải bằng 7 bước 3x3, chỉ xoay lớp ngoài.', 'Khối hoàn thành (nếu không gặp 2 lỗi riêng của 4x4).']],
+  '4/0/9': [['Lật cạnh bằng công thức dài', 'Số cạnh vàng hướng lên là số lẻ. Một cạnh bị lật nằm ở phía trước.', 'Làm [[ALG]].', 'Cạnh được lật lại. Làm tiếp dấu cộng vàng như 3x3.']],
+  '4/0/10': [
+    ['2 góc đúng ở bước 6 → công thức đổi cạnh', 'Bước 6: mặt trên có 2 góc đúng chỗ, công thức góc không bao giờ xong.', 'Làm [[ALG]] ở vị trí nào cũng được.', '2 cạnh đổi chỗ cho nhau.'],
+    ['Làm lại bước 5: khớp cạnh vàng', 'Các cạnh vàng giờ bị lệch.', 'Làm theo bước 5 của 3x3: [[ALG]].', '4 cạnh khớp màu tâm.'],
+    ['Làm lại bước 6: góc về đúng chỗ', 'Có 1 góc đúng chỗ ở trước-phải.', 'Làm [[ALG]] 2 lần.', 'Cả 4 góc đúng chỗ.'],
+    ['Bước 7: xoay góc thứ nhất', 'Góc trước-phải chưa có vàng hướng lên.', 'Lặp [[ALG]] 2 lần.', 'Vàng hướng lên.'],
+    ['Chỉ xoay U sang góc tiếp theo', 'Còn góc chưa hướng lên.', 'Xoay U.', 'Góc cần xoay ở trước-phải.'],
+    ['Xoay góc thứ hai', 'Vàng chưa hướng lên.', 'Lặp [[ALG]] 2 lần.', 'Vàng hướng lên.'],
+    ['Chỉ xoay U sang góc tiếp theo', 'Còn góc chưa hướng lên.', 'Xoay U2.', 'Góc cần xoay ở trước-phải.'],
+    ['Xoay góc thứ ba', 'Vàng chưa hướng lên.', 'Lặp [[ALG]] 2 lần.', 'Mọi góc vàng hướng lên.'],
+    ['Xoay U cho khớp', 'Mặt trên lệch so với tầng dưới.', 'Xoay U.', 'Tầng dưới tự lành lại.'],
+    ['Cầm khối về như lúc đầu', 'Khối đang xoay lệch so với lúc đầu.', 'Xoay cả khối (y\').', 'Hoàn thành!']],
+  '4/0/11': SPIN,
+  '4/1/0': PREVIEW,
+  '4/1/1': [
+    ['Thả mảnh tâm bằng r U r\'', 'Chỉ để ý tâm trắng và tâm vàng.', 'Làm [[ALG]].', 'Các mảnh tâm chuyển giữa mặt trên và mặt trước.'],
+    ['Tiếp tục với cặp còn lại', 'Còn mảnh tâm trắng hoặc vàng chưa đúng mặt.', 'Làm [[ALG]].', 'Tâm trắng ở dưới và tâm vàng ở trên đã đủ 4 mảnh.']],
+  '4/1/2': [
+    ['Đưa cạnh trắng-xanh lá xuống đáy', 'Cạnh trắng-xanh lá đã ghép, nằm ở trên-trước, màu trắng hướng lên.', 'Xoay F2.', 'Cạnh xuống đáy, đúng chỗ trong dấu cộng.'],
+    ['Đưa cạnh trắng-cam xuống đáy', 'Cạnh trắng-cam đã ghép, nằm ở trên-phải.', 'Xoay R2.', 'Cạnh xuống đáy bên phải.'],
+    ['Đưa cạnh trắng-xanh dương xuống đáy', 'Cạnh trắng-xanh dương đã ghép, nằm ở trên-sau.', 'Xoay B2.', 'Có 3 cạnh dấu cộng, chừa chỗ bên trái.']],
+  '4/1/3': [
+    ['Thả mảnh tâm bằng r U r\'', 'Ghép 4 tâm bên, chỉ dùng r, l và U để không phá 3 cạnh dưới.', 'Làm [[ALG]].', 'Mảnh tâm được đưa vào.'],
+    ['Kiểm tra thứ tự màu', 'Các tâm bên đã ghép.', 'Xoay cả khối (y) 2 lần.', 'Đúng thứ tự: xanh lá → cam → xanh dương → đỏ.']],
+  '4/1/4': [['Đưa cạnh cuối vào dấu cộng', 'Cạnh trắng-đỏ đã ghép nằm ở trên-trái, màu trắng hướng lên.', 'Xoay L2.', 'Cạnh xuống đáy bên trái: dấu cộng trắng hoàn chỉnh.']],
+  '4/1/5': [
+    ['Ghép hai nửa cạnh bằng Uw\'', 'Hai nửa của cùng một cạnh: một ở trước-trái (lớp trên), một ở trước-phải (lớp dưới).', 'Xoay Uw\'.', 'Hai nửa ghép lại ở trước-phải.'],
+    ['Cất cạnh đã ghép lên trên', 'Cạnh vừa ghép ở trước-phải.', 'Làm [[ALG]].', 'Cạnh đã ghép lên tầng trên, cạnh chưa ghép thế vào chỗ.'],
+    ['Trả tâm về bằng Uw', 'Các tâm đang lệch.', 'Xoay Uw.', 'Tâm về chỗ cũ, dấu cộng dưới không bị phá.']],
+  '4/1/6': [['Giải như 3x3 (xem nhanh)', 'Dấu cộng trắng đã có sẵn.', 'Làm tiếp từ bước 2 của 3x3 (4 góc trắng), chỉ xoay lớp ngoài.', 'Khối hoàn thành (nhớ 2 lỗi riêng của 4x4).']],
+  '4/1/7': SPIN,
+};
+function applyTexts(METHODS) {
+  for (const N of [2, 3, 4]) METHODS[N].forEach((M, mi) => M.scenes.forEach((s, si) => {
+    const tx = TX[N + '/' + mi + '/' + si]; if (!tx) return;
+    (s.segs || []).forEach((g, k) => { const r = tx[k]; if (r) { g.t = r[0]; g.see = r[1]; g.act = r[2]; g.res = r[3]; } });
+  }));
+}
+applyTexts(METHODS);
+if (typeof module !== 'undefined') module.exports = { TX, applyTexts };
+
+// ---------- App ----------
+const $ = id => document.getElementById(id);
+function setSub(t) { $('sub').textContent = t; $('sub2f').textContent = t; if (mode !== 'learn') $('sub2').textContent = t; }
+const COLORS = { W: 0xf4f6f8, Y: 0xffd21f, G: 0x19b24b, B: 0x1f6fe0, R: 0xe3262f, O: 0xff8a1a };
+const GREY = 0x3a4152;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('rubikvn_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('rubikvn_' + k, JSON.stringify(v)); } catch (e) { } },
+};
+
+let N = store.get('size', 3), mode = 'learn', speed = 1, voiceOn = store.get('voice', true);
+let logic, meshes = [], root, pivotAnim = null;
+let mi = 0, si = 0, runId = 0, started = false;
+
+// ---------- Three.js setup ----------
+const stage = $('stage'), cv = $('cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const scene3 = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+scene3.add(new THREE.HemisphereLight(0xffffff, 0x445577, 0.75));
+const key = new THREE.DirectionalLight(0xffffff, 0.55); key.position.set(4, 8, 6); scene3.add(key);
+const AZ0 = 0.62, EL0 = 0.52;
+let az = AZ0, el = EL0;
+
+function rr(w, h, r) {
+  const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s;
+}
+const stickerGeo = new THREE.ShapeGeometry(rr(0.84, 0.84, 0.15), 6);
+const bodyGeo = new THREE.BoxGeometry(0.97, 0.97, 0.97);
+const bodyMat = new THREE.MeshStandardMaterial({ color: 0x0c0e14, roughness: 0.7 });
+const Z = new THREE.Vector3(0, 0, 1);
+
+function buildCube(n) {
+  finishAnim();
+  if (root) scene3.remove(root);
+  pivotAnim = null;
+  root = new THREE.Group(); scene3.add(root);
+  logic = makeCube(n); meshes = [];
+  for (const c of logic.cubies) {
+    c.top = c.home[1] === logic.m; c.bot = c.home[1] === -logic.m;
+    c.has = {}; c.colors.forEach(k => c.has[k] = true);
+    const g = new THREE.Group(); g.add(new THREE.Mesh(bodyGeo, bodyMat));
+    g.userData.st = [];
+    for (const s of c.st) {
+      const mat = new THREE.MeshStandardMaterial({ color: COLORS[s.c], roughness: 0.38 });
+      const p = new THREE.Mesh(stickerGeo, mat);
+      const nv = new THREE.Vector3(...s.n);
+      p.position.copy(nv).multiplyScalar(0.488);
+      p.quaternion.setFromUnitVectors(Z, nv);
+      g.add(p); g.userData.st.push({ mat, c: s.c });
+    }
+    root.add(g); meshes.push(g);
+  }
+  syncAll(); fitCam(); buildFrame();
+}
+function syncMesh(c) { const g = meshes[c.id]; g.position.set(c.pos[0] / 2, c.pos[1] / 2, c.pos[2] / 2); g.quaternion.set(...c.q); }
+function syncAll() { logic.cubies.forEach(syncMesh); }
+function resetLogic() {
+  finishAnim();
+  const fresh = makeCube(N);
+  logic.cubies.forEach((c, i) => { c.pos = fresh.cubies[i].pos; c.st = fresh.cubies[i].st; c.q = [0, 0, 0, 1]; });
+  syncAll();
+}
+function applyMask(fn) {
+  const f = MASKS[fn] || MASKS.all;
+  logic.cubies.forEach(c => meshes[c.id].userData.st.forEach(s => s.mat.color.setHex(f(c, s.c) ? COLORS[s.c] : GREY)));
+}
+
+function fitCam() {
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  const r = N * 0.9 + 0.2, fv = camera.fov * Math.PI / 180;
+  const fh = 2 * Math.atan(Math.tan(fv / 2) * camera.aspect);
+  const d = r / Math.sin(Math.min(fv, fh) / 2) * (w < 900 ? 1.3 : 1.12);
+  camera.position.set(d * Math.cos(el) * Math.sin(az), d * Math.sin(el), d * Math.cos(el) * Math.cos(az));
+  camera.lookAt(0, w < 900 ? 0.24 * N : -0.32 * N / 3, 0); camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(fitCam); ro.observe(stage);
+
+// ---------- move animation ----------
+const AXI = { x: 0, y: 1, z: 2 };
+// ---------- mũi tên chỉ chiều xoay ----------
+const arrowMat = new THREE.MeshBasicMaterial({ color: 0xff2d95, side: THREE.DoubleSide, depthTest: false, transparent: true, opacity: 0.95 });
+const arrowEdge = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, depthTest: false, transparent: true, opacity: 0.95 });
+let arrows = [];
+function arrowShape(L, w, hw, hl, dbl) {
+  const s = new THREE.Shape(), x0 = -L / 2, x1 = L / 2 - hl;
+  s.moveTo(x0, -w / 2); s.lineTo(x1, -w / 2); s.lineTo(x1, -hw / 2); s.lineTo(L / 2, 0); s.lineTo(x1, hw / 2); s.lineTo(x1, w / 2); s.lineTo(x0, w / 2); s.lineTo(x0, -w / 2);
+  const shapes = [s];
+  if (dbl) { const h = new THREE.Shape(), c = -hl * 0.2; h.moveTo(c - hl, -hw / 2); h.lineTo(c, 0); h.lineTo(c - hl, hw / 2); h.lineTo(c - hl, -hw / 2); shapes.push(h); }
+  return shapes;
+}
+function clearArrows() { arrows.forEach(m => { root.remove(m); m.geometry.dispose(); }); arrows = []; }
+function showArrows(mv) {
+  clearArrows();
+  const ax = AXI[mv.axis], A = [0, 0, 0]; A[ax] = 1;
+  const sgn = Math.sign(mv.q), half = N / 2, c = mv.layers.reduce((s, v) => s + v, 0) / mv.layers.length / 2;
+  const cam = camera.position.clone().normalize();
+  const faces = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
+    .filter(n => n[ax] === 0).map(n => ({ n, d: n[0] * cam.x + n[1] * cam.y + n[2] * cam.z })).filter(o => o.d > 0.15)
+    .sort((p, q) => q.d - p.d).slice(0, 2);
+  const isRot = mv.rot, L = N * (isRot ? 0.85 : 0.78), w = 0.17, hw = 0.55, hl = 0.42;
+  for (const { n } of faces) {
+    const nv = new THREE.Vector3(...n), av = new THREE.Vector3(...A);
+    const v = new THREE.Vector3().crossVectors(av.clone().multiplyScalar(sgn), nv).normalize();
+    const y = new THREE.Vector3().crossVectors(nv, v);
+    const m4 = new THREE.Matrix4().makeBasis(v, y, nv);
+    const pos = av.clone().multiplyScalar(isRot ? 0 : c).add(nv.clone().multiplyScalar(half + 0.04));
+    const geo = new THREE.ShapeGeometry(arrowShape(L, w, hw, hl, Math.abs(mv.q) === 2));
+    const edge = new THREE.Mesh(geo, arrowEdge), fill = new THREE.Mesh(geo, arrowMat);
+    edge.scale.set(1.08, 1.35, 1); edge.renderOrder = 10; fill.renderOrder = 11;
+    for (const mesh of [edge, fill]) { mesh.quaternion.setFromRotationMatrix(m4); mesh.position.copy(pos); root.add(mesh); arrows.push(mesh); }
+  }
+}
+function animMove(tok, ms, pre = 0) {
+  return new Promise(res => {
+    finishAnim();
+    const mv = parseMove(logic, tok);
+    const sel = logic.cubies.filter(c => mv.layers.includes(c.pos[AXI[mv.axis]]));
+    const pivot = new THREE.Group(); root.add(pivot);
+    sel.forEach(c => pivot.add(meshes[c.id]));
+    if (pre > 0) showArrows(mv); else clearArrows();
+    pivotAnim = { mv, sel, pivot, t0: performance.now() + pre, ms, res, target: mv.q * Math.PI / 2 };
+  });
+}
+function finishAnim() {
+  const a = pivotAnim; if (!a) return; pivotAnim = null;
+  applyMove(logic, a.mv);
+  a.sel.forEach(c => { root.add(meshes[c.id]); syncMesh(c); });
+  root.remove(a.pivot); clearArrows(); a.res();
+}
+function tick(t) {
+  const a = pivotAnim;
+  if (a) {
+    const p = Math.max(0, Math.min(1, (t - a.t0) / a.ms)), e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    a.pivot.rotation.set(0, 0, 0); a.pivot.rotation[a.mv.axis] = a.target * e;
+    if (p >= 1) finishAnim();
+  }
+  if (root) root.position.y = Math.sin(t / 900) * 0.06;
+  placeLabels();
+  renderer.render(scene3, camera); requestAnimationFrame(tick);
+}
+// ---------- nhãn các mặt (cố định theo hướng nhìn) ----------
+// ---------- chỉ hướng: khung mặt trước + nhãn lớn có chữ cái ký hiệu ----------
+const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2.7 9.2 1.5 12c1.2 2.8 5 7 10.5 7s9.3-4.2 10.5-7C21.3 9.2 17.5 5 12 5zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-2.2a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z" fill="currentColor"/></svg>';
+const FACE_LBL = [
+  ['F', [0, 0, 1], 'Mặt TRƯỚC', 'hướng về bạn'], ['R', [1, 0, 0], 'Mặt PHẢI', ''], ['U', [0, 1, 0], 'Mặt TRÊN', ''],
+  ['L', [-1, 0, 0], 'Mặt TRÁI', ''], ['B', [0, 0, -1], 'Mặt SAU', ''], ['D', [0, -1, 0], 'Mặt DƯỚI', '']];
+const lblEls = FACE_LBL.map(([k, , name, sub]) => {
+  const d = document.createElement('div'); d.className = 'flbl f' + k;
+  d.innerHTML = `<b>${k}</b><span>${k === 'F' ? EYE : ''}${name}${sub ? `<small>${sub}</small>` : ''}</span>`;
+  return d; // nhãn chữ đã bỏ theo yêu cầu, chỉ giữ khung mặt trước
+});
+// khung hồng phát sáng quanh mặt trước
+const frameMat = new THREE.MeshBasicMaterial({ color: 0xff2d95, depthTest: false, transparent: true, opacity: 0.95 });
+let frame = null;
+function buildFrame() {
+  if (frame) { root.remove(frame); frame.children.forEach(m => m.geometry.dispose()); }
+  frame = new THREE.Group(); const h = N / 2 + 0.06, t = 0.09, z = N / 2 + 0.03;
+  const bars = [[0, h, 2 * h + t, t], [0, -h, 2 * h + t, t], [h, 0, t, 2 * h + t], [-h, 0, t, 2 * h + t]];
+  for (const [x, y, w, hh] of bars) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), frameMat); m.position.set(x, y, z); m.renderOrder = 9; frame.add(m); }
+  root.add(frame); frame.visible = showLabels;
+}
+const tmpV = new THREE.Vector3(), tmpC = new THREE.Vector3();
+function placeLabels() {
+  if (!root) return;
+  if (frame) frame.visible = showLabels;
+  const w = stage.clientWidth, h = stage.clientHeight, half = N / 2, cam = camera.position.clone().normalize();
+  tmpC.set(0, root.position.y, 0).project(camera);
+  const cx = (tmpC.x * 0.5 + 0.5) * w, cy = (-tmpC.y * 0.5 + 0.5) * h;
+  FACE_LBL.forEach(([k, n], i) => {
+    const node = lblEls[i], vis = false && n[0] * cam.x + n[1] * cam.y + n[2] * cam.z > 0.25 && !(k === 'U' && w < 600);
+    if (!vis) { node.style.display = 'none'; return; }
+    // đặt nhãn ngoài khối, theo hướng của mặt trên màn hình
+    tmpV.set(n[0] * half, n[1] * half + root.position.y, n[2] * half).project(camera);
+    let x = (tmpV.x * 0.5 + 0.5) * w, y = (-tmpV.y * 0.5 + 0.5) * h;
+    let dx = x - cx, dy = y - cy; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+    const push = Math.min(w, h) * (k === 'U' ? 0.2 : 0.24) + N * 4;
+    x = cx + dx * (len + push); y = cy + dy * (len + push);
+    node.style.display = 'flex';
+    const bw = node.offsetWidth, bh = node.offsetHeight;
+    x = Math.max(bw / 2 + 6, Math.min(w - bw / 2 - 6, x)); y = Math.max(bh / 2 + 54, Math.min(h - bh / 2 - 6, y));
+    node.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+  });
+  $('viewReset').hidden = Math.abs(az - AZ0) < 0.02 && Math.abs(el - EL0) < 0.02;
+}
+let showLabels = store.get('labels', true);
+requestAnimationFrame(tick);
+function moveMs(tok, fast) {
+  if (fast) return 170 / speed;
+  let ms = 520; if (/2/.test(tok)) ms *= 1.45; if (/^[xyz]/.test(tok)) ms *= 1.25;
+  return ms / speed;
+}
+
+// ---------- orbit drag ----------
+let drag = null;
+stage.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; drag = { x: e.clientX, y: e.clientY }; stage.setPointerCapture(e.pointerId); });
+stage.addEventListener('pointermove', e => {
+  if (!drag) return;
+  az -= (e.clientX - drag.x) * 0.008; el = Math.max(-1.25, Math.min(1.35, el + (e.clientY - drag.y) * 0.006));
+  drag = { x: e.clientX, y: e.clientY }; fitCam();
+});
+stage.addEventListener('pointerup', () => drag = null);
+stage.addEventListener('pointercancel', () => drag = null);
+stage.addEventListener('dblclick', () => { az = AZ0; el = EL0; fitCam(); });
+
+// ---------- speech ----------
+let viVoice = null;
+const NATIVE = typeof window.AndroidTTS !== 'undefined';
+function pickVoice() {
+  if (NATIVE) { try { viVoice = AndroidTTS.hasVietnamese() ? { lang: 'vi-VN', native: true } : null; } catch (e) { viVoice = null; } return; }
+  try { const vs = speechSynthesis.getVoices(); viVoice = vs.find(v => /^vi/i.test(v.lang) && /google/i.test(v.name)) || vs.find(v => /^vi/i.test(v.lang)) || null; } catch (e) { }
+}
+try { pickVoice(); if (!NATIVE) speechSynthesis.onvoiceschanged = pickVoice; } catch (e) { }
+try { if (NATIVE) { $('ttsSet').hidden = false; $('ttsSet').onclick = () => { try { AndroidTTS.openSettings(); } catch (e) { } }; } } catch (e) { }
+function noVoiceMsg() { if (NATIVE) return 'Điện thoại chưa có giọng tiếng Việt. Xem mục “Cách bật giọng đọc” bên dưới.'; return ('speechSynthesis' in window) ? 'Máy chưa có giọng đọc tiếng Việt, đang hiện phụ đề. Xem mục “Cách bật giọng đọc” bên dưới.' : 'Trình xem này không hỗ trợ giọng đọc. Hãy mở link bằng Chrome hoặc Safari.'; }
+function stopSpeech() { try { if (NATIVE) AndroidTTS.stop(); else speechSynthesis.cancel(); } catch (e) { } }
+let ttsSeq = 0; const ttsWait = {}; window.__ttsDone = k => { const f = ttsWait[k]; if (f) { delete ttsWait[k]; f(); } };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function say(text, id, shown) {
+  setSub(shown || text);
+  const readMs = Math.max(1400, Math.min(10000, text.length * 50)) / speed;
+  if (!voiceOn || !viVoice) return sleep(readMs);
+  return new Promise(res => {
+    let done = false; const fin = () => { if (!done) { done = true; res(); } };
+    try {
+      stopSpeech();
+      if (viVoice.native) { const k = 'u' + (++ttsSeq); ttsWait[k] = fin; AndroidTTS.speak(text, Math.min(1.5, 0.95 * speed), k); }
+      else {
+      const u = new SpeechSynthesisUtterance(text); u.voice = viVoice; u.lang = viVoice.lang; u.rate = Math.min(1.5, 0.95 * speed);
+      u.onend = fin; u.onerror = fin; speechSynthesis.speak(u);
+      }
+    } catch (e) { fin(); }
+    setTimeout(fin, text.length * 110 / Math.min(1.5, speed) + 2500);
+    const chk = setInterval(() => { if (id !== runId) { clearInterval(chk); fin(); } else if (done) clearInterval(chk); }, 200);
+  });
+}
+function toast(t, ms = 4000) { $('toast').textContent = t; setTimeout(() => { if ($('toast').textContent === t) $('toast').textContent = ''; }, ms); }
+
+// ---------- move descriptions ----------
+const DESC = {
+  R: ['Mặt PHẢI', 'xoay LÊN ↑', 'xoay XUỐNG ↓'], L: ['Mặt TRÁI', 'xoay XUỐNG ↓', 'xoay LÊN ↑'],
+  U: ['Mặt TRÊN', 'gạt sang TRÁI ←', 'gạt sang PHẢI →'], D: ['Mặt DƯỚI', 'gạt sang PHẢI →', 'gạt sang TRÁI ←'],
+  F: ['Mặt TRƯỚC', 'xoay THUẬN chiều kim đồng hồ', 'xoay NGƯỢC chiều kim đồng hồ'],
+  B: ['Mặt SAU', 'xoay thuận (nhìn từ phía sau)', 'xoay ngược (nhìn từ phía sau)'],
+  x: ['CẢ KHỐI', 'lật lên (theo R)', 'lật xuống'], y: ['CẢ KHỐI', 'xoay sang TRÁI', 'xoay sang PHẢI'], z: ['CẢ KHỐI', 'nghiêng sang PHẢI (theo F)', 'nghiêng sang TRÁI'],
+};
+const SIDE = { R: 'phải', L: 'trái', U: 'trên', D: 'dưới', F: 'trước', B: 'sau' };
+function describe(tok) {
+  let t = tok, dbl = /2/.test(t), prime = /'/.test(t); t = t.replace(/[2']/g, '');
+  let f = t[0], wide = t[1] === 'w', inner = !wide && /[rludfb]/.test(f);
+  const F = f.toUpperCase(); const d = DESC[/[xyz]/.test(f) ? f : F];
+  let name = d[0];
+  if (wide) name = '2 lớp ' + SIDE[F].toUpperCase(); else if (inner) name = 'Lớp TRONG bên ' + SIDE[F];
+  if (dbl) return /[xyz]/.test(f) ? 'Xoay CẢ KHỐI nửa vòng' : name + ' xoay 2 lần';
+  return name + ' ' + (prime ? d[2] : d[1]);
+}
+
+// ---------- lesson player ----------
+const L = () => METHODS[N][mi];
+const siKey = () => 'si' + N + '_' + mi;
+function renderMethods() {
+  const ms = METHODS[N];
+  $('methods').innerHTML = ms.map((m, i) => `<button type="button" data-i="${i}" aria-pressed="${i === mi}">${m.method}</button>`).join('');
+}
+function segList(s) { return s.segs || []; }
+function fullAlg(segs) { const out = []; for (const g of segs) for (let k = 0; k < (g.n || 1); k++) out.push(g.a); return out.join(' '); }
+let gi = 0, status = 'ready', autoNext = store.get('autoNext', false);
+const ICON = {
+  play: '<path d="M7 4v16l13-8z"/>', pause: '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>',
+  next: '<path d="M4 5v14l9-7zM13 5v14l9-7z"/>', again: '<path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/>',
+};
+function isLastUnit() { const sc = L().scenes; return si === sc.length - 1 && gi >= Math.max(1, segList(sc[si]).length) - 1; }
+function renderPlay() {
+  const map = {
+    ready: ['play', 'Phát bước này'], playing: ['pause', 'Tạm dừng'], paused: ['play', 'Chạy tiếp'],
+    done: isLastUnit() ? ['again', 'Xem lại'] : ['next', 'Sang bước tiếp'],
+  }[status];
+  $('playIco').innerHTML = ICON[map[0]]; $('play').setAttribute('aria-label', map[1]); $('playLbl').textContent = map[1];
+}
+function setPlayIcon() { renderPlay(); }
+function renderPills(step) {
+  const steps = L().steps;
+  $('pills').innerHTML = steps.map((n, i) => `<button type="button" data-k="${i + 1}" title="${n}" class="${i + 1 < step ? 'done' : i + 1 === step ? 'cur' : ''}">${i + 1}</button>`).join('');
+}
+function renderChips(seg, rep, cur) {
+  const toks = seg ? tokens(seg.a) : [];
+  $('chips').innerHTML = toks.length ? toks.map((t, j) => `<span class="${j < cur ? 'done' : j === cur ? 'cur' : ''}">${t}</span>`).join('') : '<em>Không cần công thức ở bước này</em>';
+  $('rep').textContent = seg && seg.n > 1 ? `Lần ${rep}/${seg.n}` : '';
+}
+function segLabel(g) { return g.t || g.note || g.cap || tokens(g.a).join(' '); }
+function speakAlg(alg) {
+  return tokens(alg).map(t => {
+    let s = t.replace(/[2']/g, ''), out = s[0];
+    if (s[1] === 'w') out += ' w'; else if (/[rludfb]/.test(s[0])) out += ' lớp trong';
+    if (/'/.test(t)) out += ' phẩy'; if (/2/.test(t)) out += ' hai';
+    return out;
+  }).join(', ');
+}
+function fill(txt, g, spoken) { return (txt || '').replace('[[ALG]]', g ? (spoken ? speakAlg(g.a) : '\u0001' + g.a + '\u0002') : ''); }
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function richAlg(s) { return esc(s).replace(/\u0001(.*?)\u0002/g, '<code>$1</code>'); }
+function renderStep(s, g, k, done) {
+  const segs = segList(s);
+  if (!g || !g.t) { $('stepCard').hidden = true; return; }
+  $('stepCard').hidden = false;
+  $('stTitle').textContent = (segs.length > 1 ? `Bước nhỏ ${k + 1}/${segs.length}: ` : '') + g.t;
+  $('stSee').innerHTML = richAlg(fill(g.see, g)); $('stAct').innerHTML = richAlg(fill(g.act, g));
+  $('stRes').innerHTML = richAlg(fill(g.res, g));
+  $('stepCard').classList.toggle('done', !!done);
+}
+function renderSubs(doneCur) {
+  const s = L().scenes[si], segs = segList(s);
+  if (segs.length < 2) { $('subs').hidden = true; return; }
+  $('subs').hidden = false;
+  $('subsN').textContent = `${gi + 1}/${segs.length}`;
+  $('subsList').innerHTML = segs.map((g, k) => {
+    const cls = k < gi || (k === gi && doneCur) ? 'done' : k === gi ? 'cur' : '';
+    return `<li class="${cls}"><button type="button" data-g="${k}"><i>${k < gi || (k === gi && doneCur) ? '✓' : k + 1}</i><span></span></button></li>`;
+  }).join('');
+  [...$('subsList').querySelectorAll('span')].forEach((sp, k) => sp.textContent = segLabel(segs[k]));
+}
+function renderNotes(s) {
+  let h = '';
+  (s.notes || []).forEach(n => h += `<div class="note">${n}</div>`);
+  if (s.summary) h += '<div class="card"><ol class="sum">' + L().summary.map(([a, b]) => `<li><b>${a}</b><code>${b}</code></li>`).join('') + '</ol></div>';
+  $('notes').innerHTML = h;
+}
+function setMove(tok) { $('mvTok').textContent = tok || ''; $('mvDesc').textContent = tok ? describe(tok) : ''; $('mv').classList.toggle('on', !!tok); }
+function capFor(s, g, k) {
+  const parts = [];
+  if (k === 0 && s.cap) parts.push(s.cap);
+  if (g && g.t) { parts.push(fill(g.see, g, true)); parts.push(fill(g.act, g, true)); }
+  else if (g && g.cap) parts.push(g.cap);
+  if (!parts.length && g && g.note) parts.push(g.note + '.');
+  return parts.filter(Boolean).join(' ');
+}
+function subFor(s, g, k) { // phụ đề hiển thị (không đọc tên nước bằng chữ)
+  const parts = [];
+  if (k === 0 && s.cap) parts.push(s.cap);
+  if (g && g.t) parts.push(fill(g.act, g).replace(/[\u0001\u0002]/g, ''));
+  else if (g && g.cap) parts.push(g.cap);
+  return parts.filter(Boolean).join(' ');
+}
+
+function enterUnit(i, k, auto) {
+  const sc = L().scenes; i = Math.max(0, Math.min(sc.length - 1, i));
+  const s = sc[i], segs = segList(s); k = Math.max(0, Math.min(Math.max(segs.length, 1) - 1, k));
+  si = i; gi = k; store.set(siKey(), si); runId++; stopSpeech();
+  resetLogic();
+  runAlg(logic, s.setup !== undefined ? s.setup : invertAlg(fullAlg(segs)));
+  runAlg(logic, fullAlg(segs.slice(0, k))); syncAll();
+  applyMask(s.mask);
+  $('badge').textContent = s.badge; $('badge').className = 'badge' + (s.step > 0 && !s.summary ? ' step' : '');
+  $('title').textContent = s.title;
+  const g = segs[k];
+  renderPills(s.step); renderChips(g, 1, -1); renderNotes(s); renderSubs(false); renderStep(s, g, k, false); setMove(null);
+  setSub(subFor(s, g, k)); $('sub2').textContent = k === 0 || !(g && g.t) ? s.cap : '';
+  $('progT').textContent = `Cảnh ${i + 1}/${sc.length}` + (segs.length > 1 ? ` · bước nhỏ ${k + 1}/${segs.length}` : '');
+  $('progS').textContent = s.step > 0 && s.step <= L().steps.length ? `Bước ${s.step}: ${L().steps[s.step - 1]}` : (s.summary ? 'Tổng kết' : 'Làm quen');
+  $('progB').style.width = ((i + (k + 1) / Math.max(1, segs.length)) / sc.length * 100) + '%';
+  $('prev').disabled = i === 0 && k === 0; $('next').disabled = isLastUnit();
+  status = 'ready'; renderPlay();
+  if (auto) playUnit();
+}
+function unitNext() { const segs = segList(L().scenes[si]); return gi + 1 < segs.length ? [si, gi + 1] : [si + 1, 0]; }
+function unitPrev() {
+  if (gi > 0) return [si, gi - 1];
+  if (si === 0) return [0, 0];
+  const p = L().scenes[si - 1]; return [si - 1, Math.max(1, segList(p).length) - 1];
+}
+async function waitResume(id) { while (status === 'paused' && id === runId) await sleep(100); return id === runId; }
+async function playUnit() {
+  const id = runId, s = L().scenes[si], g = segList(s)[gi], cap = capFor(s, g, gi);
+  status = 'playing'; renderPlay();
+  // đọc lời hướng dẫn; nếu bấm dừng giữa chừng thì đọc lại khi chạy tiếp
+  while (cap) {
+    await say(cap, id, subFor(s, g, gi)); if (id !== runId) return;
+    if (status === 'paused') { if (!await waitResume(id)) return; continue; }
+    break;
+  }
+  if (g) {
+    const toks = tokens(g.a), n = g.n || 1;
+    for (let r = 1; r <= n; r++) {
+      for (let j = 0; j < toks.length; j++) {
+        if (!await waitResume(id)) return;
+        renderChips(g, r, j); setMove(toks[j]);
+        await animMove(toks[j], moveMs(toks[j], g.fast), g.fast ? 0 : 420 / speed);
+        if (id !== runId) return;
+        if (!g.fast) await sleep(140 / speed);
+      }
+      renderChips(g, r, toks.length);
+      if (r < n) await sleep(450 / speed);
+    }
+    setMove(null);
+  }
+  if (!await waitResume(id)) return;
+  status = 'done'; renderSubs(true); renderStep(s, g, gi, true); renderPlay();
+  if (g && g.res) { setSub('Kết quả: ' + fill(g.res, g).replace(/[\u0001\u0002]/g, '')); if (voiceOn && viVoice) say('Kết quả: ' + fill(g.res, g, true), id, 'Kết quả: ' + fill(g.res, g).replace(/[\u0001\u0002]/g, '')); }
+  try { (window.__rlog = window.__rlog || []).push({ N, si, gi, last: gi >= Math.max(1, segList(s).length) - 1, solved: isSolved(logic) }); } catch (e) { }
+  if (isLastUnit()) { toast('Hết bài! Chọn cách giải khác ở trên, hoặc thử chế độ Tự xoay.'); return; }
+  if (autoNext) {
+    await sleep(1500 / speed);
+    if (id === runId && status === 'done') { const [a, b] = unitNext(); enterUnit(a, b, true); }
+  }
+}
+
+// ---------- controls ----------
+function start() {
+  if (!started) {
+    started = true; $('start').hidden = true;
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { }
+    pickVoice();
+    if (voiceOn) setTimeout(() => { pickVoice(); if (!viVoice) toast(noVoiceMsg(), 7000); }, 900);
+  }
+}
+$('startBtn').onclick = () => { start(); enterUnit(si, gi, true); };
+$('play').onclick = () => {
+  start();
+  if (status === 'ready') playUnit();
+  else if (status === 'playing') { status = 'paused'; stopSpeech(); renderPlay(); }
+  else if (status === 'paused') { status = 'playing'; renderPlay(); }
+  else if (status === 'done') { if (isLastUnit()) enterUnit(si, gi, true); else { const [a, b] = unitNext(); enterUnit(a, b, true); } }
+};
+$('prev').onclick = () => { start(); const [a, b] = unitPrev(); enterUnit(a, b, true); };
+$('next').onclick = () => { start(); if (isLastUnit()) return; const [a, b] = unitNext(); enterUnit(a, b, true); };
+$('replay').onclick = () => { start(); enterUnit(si, gi, true); };
+$('subsList').onclick = e => { const b = e.target.closest('button'); if (!b) return; start(); enterUnit(si, +b.dataset.g, true); };
+$('pills').onclick = e => {
+  const b = e.target.closest('button'); if (!b || mode !== 'learn') return; start();
+  const k = +b.dataset.k, i = L().scenes.findIndex(s => s.step === k); if (i >= 0) enterUnit(i, 0, true);
+};
+function setLblBtn() { $('lblTg').setAttribute('aria-pressed', showLabels); $('lblTg').textContent = showLabels ? 'Khung mặt trước: Bật' : 'Khung mặt trước: Tắt'; }
+$('lblTg').onclick = () => { showLabels = !showLabels; store.set('labels', showLabels); setLblBtn(); };
+$('viewReset').onclick = () => { az = AZ0; el = EL0; fitCam(); };
+function setAutoBtn() { $('auto').setAttribute('aria-pressed', autoNext); $('auto').textContent = autoNext ? 'Tự sang bước: Bật' : 'Tự sang bước: Tắt'; }
+$('auto').onclick = () => { autoNext = !autoNext; store.set('autoNext', autoNext); setAutoBtn(); };
+$('speed').onclick = e => { const b = e.target.closest('button'); if (!b) return; speed = +b.dataset.s; [...$('speed').children].forEach(x => x.setAttribute('aria-pressed', x === b)); };
+function setVoiceBtn() { $('voice').setAttribute('aria-pressed', voiceOn); $('voice').textContent = voiceOn ? 'Giọng đọc: Bật' : 'Giọng đọc: Tắt'; }
+$('voice').onclick = () => { voiceOn = !voiceOn; store.set('voice', voiceOn); setVoiceBtn(); if (!voiceOn) stopSpeech(); else if (!viVoice) toast(noVoiceMsg(), 7000); };
+
+function setSize(n) {
+  N = n; store.set('size', n);
+  [...$('sizes').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === n));
+  runId++; stopSpeech(); buildCube(n);
+  mi = Math.min(store.get('m' + n, 0), METHODS[n].length - 1); renderMethods();
+  if (mode === 'learn') { si = Math.min(store.get(siKey(), 0), L().scenes.length - 1); enterUnit(si, 0, false); }
+  else freeEnter();
+}
+$('methods').onclick = e => {
+  const b = e.target.closest('button'); if (!b || +b.dataset.i === mi) return;
+  mi = +b.dataset.i; store.set('m' + N, mi); renderMethods(); runId++; stopSpeech();
+  si = Math.min(store.get(siKey(), 0), L().scenes.length - 1); enterUnit(si, 0, false);
+};
+$('sizes').onclick = e => { const b = e.target.closest('button'); if (b && +b.dataset.n !== N) setSize(+b.dataset.n); };
+$('modes').onclick = e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.m === mode) return;
+  mode = b.dataset.m; [...$('modes').children].forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('learn').hidden = mode !== 'learn'; $('free').hidden = mode === 'learn';
+  if (mode === 'free') { runId++; status = 'ready'; renderPlay(); stopSpeech(); $('start').hidden = true; freeEnter(); }
+  else { $('pills').hidden = false; enterUnit(si, 0, false); }
+};
+
+// ---------- free practice ----------
+let hist = [], chain = Promise.resolve(), primeOn = false;
+function padMoves() {
+  const base = ['R', 'L', 'U', 'D', 'F', 'B'];
+  return N === 4 ? base.concat(['Rw', 'Lw', 'Uw', 'r', 'l', 'u'], ['x', 'y', 'z']) : base.concat(['x', 'y', 'z']);
+}
+function renderPad() {
+  $('pad').innerHTML = padMoves().map(m => `<button type="button" data-m="${m}" class="${/w|[a-z]/.test(m) ? 'wide' : ''}">${m}${primeOn ? "'" : ''}</button>`).join('');
+}
+function renderHist() {
+  $('cnt').textContent = hist.length;
+  $('hist').textContent = hist.length ? hist.slice(-40).join(' ') + (hist.length > 40 ? ' …' : '') : 'Chưa xoay nước nào';
+}
+function freeEnter() {
+  runId++; resetLogic(); applyMask('all'); hist = []; renderHist(); renderPad();
+  $('badge').textContent = 'Tự xoay'; $('badge').className = 'badge'; $('title').textContent = L().name + ' · luyện tập';
+  $('pills').innerHTML = ''; setSub('Chạm các nút bên dưới để xoay, hoặc bấm Xáo trộn rồi tự giải.'); setMove(null);
+}
+function queue(tok, fast, record = true) {
+  const id = runId;
+  chain = chain.then(async () => {
+    if (id !== runId) return;
+    setSub(tok + ' — ' + describe(tok));
+    await animMove(tok, fast ? 150 / speed : 330 / speed, fast ? 0 : 180 / speed);
+    if (record) { hist.push(tok); renderHist(); }
+  });
+  return chain;
+}
+$('pad').onclick = e => { const b = e.target.closest('button'); if (b) queue(b.dataset.m + (primeOn ? "'" : '')); };
+$('prime').onclick = () => { primeOn = !primeOn; $('prime').setAttribute('aria-pressed', primeOn); renderPad(); };
+function scramble() {
+  const faces = N === 4 ? ['R', 'L', 'U', 'D', 'F', 'B', 'Rw', 'Uw', 'Fw'] : ['R', 'L', 'U', 'D', 'F', 'B'];
+  const len = N === 2 ? 11 : N === 3 ? 20 : 32, out = []; let last = '';
+  while (out.length < len) {
+    const f = faces[Math.floor(Math.random() * faces.length)]; if (f[0] === last) continue; last = f[0];
+    out.push(f + ['', "'", '2'][Math.floor(Math.random() * 3)]);
+  }
+  return out;
+}
+$('scr').onclick = () => { scramble().forEach(t => queue(t, true)); };
+$('undo').onclick = () => { chain = chain.then(() => { const t = hist.pop(); renderHist(); if (t) return animMove(invertAlg(t), 260 / speed); }); };
+$('rewind').onclick = () => {
+  chain = chain.then(async () => {
+    const id = runId;
+    while (hist.length && id === runId) { const t = hist.pop(); renderHist(); await animMove(invertAlg(t), 130 / speed); }
+    setSub('Đã tua về trạng thái ban đầu.');
+  });
+};
+$('reset').onclick = () => { chain = Promise.resolve(); freeEnter(); };
+
+document.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea')) return;
+  if (mode === 'learn') {
+    if (e.key === ' ') { e.preventDefault(); $('play').click(); }
+    else if (e.key === 'ArrowRight') $('next').click(); else if (e.key === 'ArrowLeft') $('prev').click();
+    return;
+  }
+  const k = e.key.toUpperCase();
+  if ('RLUDFB'.includes(k) && k.length === 1 && !e.ctrlKey && !e.metaKey) queue(k + (e.shiftKey ? "'" : ''));
+});
+
+// ---------- boot ----------
+setVoiceBtn();
+[...$('sizes').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === N));
+buildCube(N);
+mi = Math.min(store.get('m' + N, 0), METHODS[N].length - 1); renderMethods();
+si = Math.min(store.get(siKey(), 0), L().scenes.length - 1);
+setAutoBtn(); setLblBtn();
+enterUnit(si, 0, false);
+
+// test hook (harmless for users)
+try {
+  window.__rubik = {
+    state: () => ({ N, mi, si, gi, mode, status, playing: status === 'playing', active: status === 'playing' || status === 'paused', animating: !!pivotAnim, solved: isSolved(logic), scenes: L().scenes.length, hist: hist.length }),
+    setSpeed: v => { speed = v; },
+    consistent: () => {
+      if (pivotAnim) return 'animating';
+      for (const c of logic.cubies) {
+        const g = meshes[c.id];
+        if (g.parent !== root) return 'mesh ' + c.id + ' not in root';
+        const p = g.position;
+        if (Math.abs(p.x - c.pos[0] / 2) + Math.abs(p.y - c.pos[1] / 2) + Math.abs(p.z - c.pos[2] / 2) > 1e-6) return 'pos mismatch ' + c.id;
+      }
+      if (meshes.length !== logic.cubies.length) return 'count';
+      if (root.children.filter(c => c !== frame).length !== logic.cubies.length) return 'extra children ' + root.children.length;
+      return 'ok';
+    },
+  };
+} catch (e) { }
+
+}
+</script>
+<script>try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js')}catch(e){}</script>
+</body>
+</html>
