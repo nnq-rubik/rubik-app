@@ -1,0 +1,26 @@
+name: Cập nhật trang web (app tự cập nhật)
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'web/**', 'tools/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python tools/build_web.py
+      - run: sed -i "s/rubik-v1/rubik-${GITHUB_SHA::8}/" web/sw.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: web }
+      - id: d
+        uses: actions/deploy-pages@v4
